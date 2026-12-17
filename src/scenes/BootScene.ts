@@ -1,0 +1,49 @@
+import Phaser from 'phaser';
+import { setQuest } from '../systems/quests';
+
+/** Ключі текстур — в одному місці, щоб легко замінити графіку. */
+export const TEX = {
+  indoor: 'indoor',
+  chars: 'chars',
+  pixel: 'pixel',
+  cup: 'cup',
+} as const;
+
+export class BootScene extends Phaser.Scene {
+  constructor() {
+    super('Boot');
+  }
+
+  preload() {
+    const sheet = { frameWidth: 16, frameHeight: 16, spacing: 1 };
+    this.load.spritesheet(TEX.indoor, 'assets/indoor.png', sheet);
+    this.load.spritesheet(TEX.chars, 'assets/chars.png', sheet);
+  }
+
+  create() {
+    this.makeTextures();
+    setQuest(this, 'goKitchen');
+
+    // Для розробки: ?scene=cups відкриває одразу міні-гру.
+    const debugScene = new URLSearchParams(location.search).get('scene');
+    this.scene.launch('UI');
+    this.scene.start(debugScene === 'cups' ? 'Cups' : 'Apartment');
+  }
+
+  private makeTextures() {
+    const g = this.make.graphics({}, false);
+
+    g.fillStyle(0xffffff).fillRect(0, 0, 1, 1);
+    g.generateTexture(TEX.pixel, 1, 1);
+
+    // Біла чашка 16×16 — фарбується через tint.
+    g.clear();
+    g.fillStyle(0xffffff).fillRect(2, 3, 9, 11);
+    g.fillRect(11, 5, 3, 1).fillRect(13, 5, 1, 6).fillRect(11, 10, 3, 1);
+    g.fillStyle(0xd0d0d0).fillRect(9, 5, 2, 9).fillRect(2, 13, 9, 1);
+    g.fillStyle(0x8a8a8a).fillRect(3, 3, 7, 1);
+    g.generateTexture(TEX.cup, 16, 16);
+
+    g.destroy();
+  }
+}
