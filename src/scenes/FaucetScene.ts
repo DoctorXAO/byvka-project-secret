@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TEXTS } from '../data/texts';
+import { sfx, soundscape } from '../systems/audio';
 import { returnToRoom } from '../systems/quests';
 import type { UIScene } from './UIScene';
 
@@ -51,6 +52,7 @@ export class FaucetScene extends Phaser.Scene {
   create() {
     this.ui = this.scene.get('UI') as UIScene;
     this.scene.bringToTop('UI');
+    soundscape(this, 'tense', 'water');
     this.angle = 0;
     this.held = 0;
     this.found = 0;
@@ -115,6 +117,7 @@ export class FaucetScene extends Phaser.Scene {
     this.holdBar.setScale(0, 1);
     this.updateHud();
     this.cameras.main.flash(200, 200, 255, 230);
+    sfx(this, this.found >= ROUNDS ? 'win' : 'ok');
 
     if (this.found >= ROUNDS) {
       this.playing = false;

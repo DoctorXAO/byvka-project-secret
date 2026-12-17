@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TEXTS } from '../data/texts';
+import { sfx, soundscape } from '../systems/audio';
 import { returnToRoom } from '../systems/quests';
 import { TEX } from './BootScene';
 import type { UIScene } from './UIScene';
@@ -48,6 +49,7 @@ export class CupsScene extends Phaser.Scene {
   create() {
     this.ui = this.scene.get('UI') as UIScene;
     this.scene.bringToTop('UI');
+    soundscape(this, 'tense');
     this.cabinets = [];
     this.caught = 0;
     this.active = -1;
@@ -106,6 +108,7 @@ export class CupsScene extends Phaser.Scene {
     let i: number;
     do i = Phaser.Math.Between(0, this.cabinets.length - 1); while (i === this.last);
     this.last = i;
+    sfx(this, 'doorOpen');
 
     const cab = this.cabinets[i];
     const ms = OPEN_MS[this.caught];
@@ -131,6 +134,7 @@ export class CupsScene extends Phaser.Scene {
     this.barTween?.stop();
     cab.bar.setVisible(false);
     cab.cup.setVisible(false);
+    sfx(this, this.final ? 'win' : 'catch');
 
     if (this.final) {
       this.win(cab);
@@ -154,6 +158,7 @@ export class CupsScene extends Phaser.Scene {
     cab.bar.setVisible(false);
     this.closeDoor(cab, () => cab.cup.setVisible(false));
     this.cameras.main.shake(150, 0.006);
+    sfx(this, 'fail');
 
     const msg = this.add
       .text(cab.x + CAB_W / 2, cab.y + CAB_H / 2, TEXTS.cupsMiss, {
@@ -167,6 +172,7 @@ export class CupsScene extends Phaser.Scene {
 
   private openFinal() {
     this.final = true;
+    sfx(this, 'doorOpen');
     const cab = this.cabinets[FINAL_CABINET];
     cab.cup.setTint(PINK).setScale(6).setVisible(true);
     this.tweens.add({
@@ -201,6 +207,7 @@ export class CupsScene extends Phaser.Scene {
   }
 
   private closeDoor(cab: Cabinet, onComplete?: () => void) {
+    sfx(this, 'doorClose');
     this.tweens.add({ targets: cab.door, scaleX: 1, duration: 140, onComplete });
   }
 

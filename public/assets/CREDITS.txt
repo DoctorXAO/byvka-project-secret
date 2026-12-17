@@ -1,2 +1,11 @@
 Графіка: Kenney (www.kenney.nl), Roguelike Indoor pack та Roguelike Characters pack.
 Ліцензія: Creative Commons Zero (CC0), http://creativecommons.org/publicdomain/zero/1.0/
+
+Звук (усе — Creative Commons Zero, CC0; джерело — opengameart.org, файли перекодовано в mp3):
+- calm.mp3      — «Town Theme RPG»: opengameart.org/content/town-theme-rpg
+- tense.mp3     — «Medium Alert»: opengameart.org/content/medium-alert
+- battle.mp3    — «8-Bit Battle Loop»: opengameart.org/content/8-bit-battle-loop
+- christmas.mp3 — «Happy synths loop with slight christmas feeling»: opengameart.org/content/happy-synths-loop-with-slight-christmas-feeling
+- blizzard.mp3  — «Winter Wind»: opengameart.org/content/winter-wind
+- water.mp3     — «40 CC0 water / splash / slime SFX» (loop_water_01): opengameart.org/content/40-cc0-water-splash-slime-sfx
+- решта ефектів — Kenney «Interface Sounds»: opengameart.org/content/interface-sounds

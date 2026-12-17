@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { ROOMS, type RoomId } from '../data/rooms';
+import { AUDIO_KEYS, applyMute } from '../systems/audio';
 import { QUEST_TEXT, setQuest, type QuestId } from '../systems/quests';
 
 /** Ключі текстур — в одному місці, щоб легко замінити графіку. */
@@ -29,10 +30,18 @@ export class BootScene extends Phaser.Scene {
     const sheet = { frameWidth: 16, frameHeight: 16, spacing: 1 };
     this.load.spritesheet(TEX.indoor, 'assets/indoor.png', sheet);
     this.load.spritesheet(TEX.chars, 'assets/chars.png', sheet);
+    for (const key of AUDIO_KEYS) this.load.audio(key, `assets/audio/${key}.mp3`);
+
+    // Смужка завантаження
+    const { width, height } = this.scale;
+    this.add.rectangle(width / 2, height / 2, 304, 20, 0x000000, 0).setStrokeStyle(2, 0xff9ccb);
+    const bar = this.add.rectangle(width / 2 - 148, height / 2, 296, 12, 0xff9ccb).setOrigin(0, 0.5).setScale(0, 1);
+    this.load.on(Phaser.Loader.Events.PROGRESS, (value: number) => bar.setScale(value, 1));
   }
 
   create() {
     this.makeTextures();
+    applyMute(this);
     // Параметри для розробки: ?scene=cups|faucet|park|postdoor|ttt|postoffice|scanner|finale, ?quest=washUp, ?room=bathroom
     const params = new URLSearchParams(location.search);
     const quest = params.get('quest');
@@ -44,7 +53,9 @@ export class BootScene extends Phaser.Scene {
     }[params.get('scene') ?? ''] ?? 'Room';
     const room = params.get('room');
     this.scene.launch('UI');
-    this.scene.start(scene, room && room in ROOMS ? { room, spawn: ROOMS[room as RoomId].debugSpawn } : undefined);
+    // Без параметрів розробки гра починається з титульного екрана.
+    const debug = ['scene', 'quest', 'room'].some((key) => params.has(key));
+    this.scene.start(debug ? scene : 'Title', room && room in ROOMS ? { room, spawn: ROOMS[room as RoomId].debugSpawn } : undefined);
   }
 
   private makeTextures() {

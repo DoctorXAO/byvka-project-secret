@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TEXTS } from '../data/texts';
+import { sfx, soundscape } from '../systems/audio';
 import { HERO_LAYERS, makeCharacter } from '../systems/characters';
 import { TEX } from './BootScene';
 import type { UIScene } from './UIScene';
@@ -53,6 +54,7 @@ export class ParkScene extends Phaser.Scene {
   create() {
     this.ui = this.scene.get('UI') as UIScene;
     this.scene.bringToTop('UI');
+    soundscape(this, 'tense', 'blizzard');
     this.things = [];
     this.targetX = W / 2;
     this.dodged = 0;
@@ -171,6 +173,7 @@ export class ParkScene extends Phaser.Scene {
 
   private dodge() {
     this.dodged++;
+    sfx(this, this.dodged >= NEED ? 'win' : 'dodge');
     this.updateHud();
     this.floatText(TEXTS.parkDodge, '#2e7d32');
     if (this.dodged < NEED) return;
@@ -191,6 +194,7 @@ export class ParkScene extends Phaser.Scene {
     this.updateHud();
     this.floatText(TEXTS.parkHit, '#b3261e');
     this.cameras.main.shake(180, 0.008);
+    sfx(this, 'hit');
     this.tweens.add({
       targets: this.hero,
       alpha: 0.25,

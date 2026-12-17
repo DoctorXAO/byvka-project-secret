@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TEXTS } from '../data/texts';
+import { sfx, soundscape } from '../systems/audio';
 import { WORKER_LAYERS, makeCharacter } from '../systems/characters';
 import type { UIScene } from './UIScene';
 import { setQuest } from '../systems/quests';
@@ -43,6 +44,7 @@ export class ScannerScene extends Phaser.Scene {
   create() {
     this.ui = this.scene.get('UI') as UIScene;
     this.scene.bringToTop('UI');
+    soundscape(this, 'calm');
     this.parcel = 0;
     this.scans = 0;
     this.held = 0;
@@ -155,6 +157,7 @@ export class ScannerScene extends Phaser.Scene {
     this.cameras.main.flash(120, 255, 80, 80);
 
     const last = this.scans >= PARCELS[this.parcel].scans;
+    sfx(this, last ? 'ok' : 'fail');
     this.floatText(last ? TEXTS.scanOk : TEXTS.scanFail, last ? '#2e7d32' : '#b3261e');
     if (!last) {
       this.jump();

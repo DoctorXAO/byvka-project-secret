@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TEXTS } from '../data/texts';
+import { sfx, soundscape } from '../systems/audio';
 import { aiMove, emptyBoard, winner, type Board, type Mark } from '../systems/tictactoe';
 import { TEX } from './BootScene';
 import type { UIScene } from './UIScene';
@@ -34,6 +35,7 @@ export class TicTacToeScene extends Phaser.Scene {
   create() {
     this.ui = this.scene.get('UI') as UIScene;
     this.scene.bringToTop('UI');
+    soundscape(this, 'battle');
     this.wins = { X: 0, O: 0 };
     this.round = 0;
     this.playing = false;
@@ -93,6 +95,7 @@ export class TicTacToeScene extends Phaser.Scene {
 
   private place(i: number, mark: Mark) {
     this.board[i] = mark;
+    sfx(this, 'mark');
     this.marks[i].setText(mark).setColor(COLOR[mark]).setScale(0.3);
     this.tweens.add({ targets: this.marks[i], scale: 1, duration: 150, ease: 'Back.easeOut' });
 
@@ -119,6 +122,7 @@ export class TicTacToeScene extends Phaser.Scene {
 
   private finish(won: boolean) {
     this.status.setText(won ? TEXTS.tttVictory : TEXTS.tttDefeat).setFontSize(34);
+    sfx(this, won ? 'win' : 'fail');
     this.time.delayedCall(1100, () => {
       this.registry.set(DUEL_RESULT, won ? 'win' : 'lose');
       this.scene.stop();

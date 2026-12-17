@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TEXTS } from '../data/texts';
+import { soundscape } from '../systems/audio';
 import { HERO_LAYERS, WORKER_LAYERS, makeCharacter } from '../systems/characters';
 import { getQuest, setQuest } from '../systems/quests';
 import { Walker } from '../systems/walker';
@@ -30,6 +31,7 @@ export class PostOfficeScene extends Phaser.Scene {
   create() {
     this.ui = this.scene.get('UI') as UIScene;
     this.scene.bringToTop('UI');
+    soundscape(this, 'calm');
     this.busy = false;
     this.cameras.main.fadeIn(400);
 

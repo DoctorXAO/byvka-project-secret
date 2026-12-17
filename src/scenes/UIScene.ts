@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { Line } from '../data/texts';
+import { isMuted, sfx, toggleMute } from '../systems/audio';
 import { QUEST_CHANGED, QUEST_TEXT, getQuest, type QuestId } from '../systems/quests';
 
 const FONT = '"Courier New", Courier, monospace';
@@ -19,6 +20,7 @@ export class UIScene extends Phaser.Scene {
 
   /** downTime тапу, який з'їв діалог, — ігрові сцени мають його ігнорувати. */
   consumedDownTime = -1;
+  private muteDownTime = -1;
 
   constructor() {
     super('UI');
@@ -49,8 +51,21 @@ export class UIScene extends Phaser.Scene {
     this.tweens.add({ targets: more, y: more.y + 4, duration: 400, yoyo: true, repeat: -1 });
     this.dialog = this.add.container(12, H - boxH - 12, [box, this.speakerText, this.bodyText, more]).setVisible(false);
 
+    // Кнопка звуку — ліворуч від панелі завдань
+    const mute = this.add
+      .text(qx - 34, 8, '', { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#ffffff', backgroundColor: '#00000099', fixedWidth: 28, fixedHeight: 28, align: 'center', padding: { top: 4 } })
+      .setInteractive({ useHandCursor: true });
+    const showMute = (muted: boolean) => mute.setText(muted ? '×' : '♪').setAlpha(muted ? 0.6 : 1);
+    showMute(isMuted());
+    mute.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
+      // Цей тап не має рухати героїню чи гортати діалог.
+      this.consumedDownTime = pointer.downTime;
+      this.muteDownTime = pointer.downTime;
+      showMute(toggleMute(this));
+    });
+
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
-      if (!this.dialogOpen) return;
+      if (!this.dialogOpen || pointer.downTime === this.muteDownTime) return;
       this.consumedDownTime = pointer.downTime;
       this.advance();
     });
@@ -73,6 +88,7 @@ export class UIScene extends Phaser.Scene {
     if (line) {
       this.speakerText.setText(line.speaker ?? '');
       this.bodyText.setText(line.text).setY(line.speaker ? 34 : 16);
+      if (this.dialog.visible) sfx(this, 'click');
       this.dialog.setVisible(true);
       return;
     }

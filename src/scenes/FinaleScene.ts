@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TEXTS } from '../data/texts';
+import { sfx, soundscape } from '../systems/audio';
 import {
   HERO_LAYERS, OLHA_LAYERS, POTUZHNICH_LAYERS, SERHII_LAYERS, makeCharacter,
 } from '../systems/characters';
@@ -27,6 +28,7 @@ export class FinaleScene extends Phaser.Scene {
   create() {
     this.ui = this.scene.get('UI') as UIScene;
     this.scene.bringToTop('UI');
+    soundscape(this, 'christmas');
     this.ui.setQuestVisible(false);
     this.stage = 'parcel';
     this.cameras.main.setBackgroundColor(0xfff3c4).fadeIn(500);
@@ -51,6 +53,7 @@ export class FinaleScene extends Phaser.Scene {
         onComplete: () => {
           parcel.setAngle(0).setTexture(TEX.parcelOpen);
           this.cameras.main.flash(200, 255, 255, 255);
+          sfx(this, 'win');
           this.jumpOut(act, hero, parcel);
         },
       });
@@ -202,6 +205,12 @@ export class FinaleScene extends Phaser.Scene {
           .setOrigin(0.5)
           .setAlpha(0);
         this.tweens.add({ targets: end, alpha: 1, duration: 1200 });
+        const again = this.add
+          .text(W / 2, H - 50, TEXTS.playAgain, { fontFamily: FONT, fontSize: '16px', color: '#ffffff' })
+          .setOrigin(0.5)
+          .setAlpha(0);
+        this.tweens.add({ targets: again, alpha: 0.8, duration: 1200, delay: 1500 });
+        this.time.delayedCall(1500, () => this.input.once(Phaser.Input.Events.POINTER_DOWN, () => window.location.reload()));
       },
     });
   }

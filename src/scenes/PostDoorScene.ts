@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TEXTS } from '../data/texts';
+import { sfx, soundscape } from '../systems/audio';
 import { HERO_LAYERS, makeCharacter } from '../systems/characters';
 import { getQuest, setQuest } from '../systems/quests';
 import { Walker } from '../systems/walker';
@@ -39,6 +40,7 @@ export class PostDoorScene extends Phaser.Scene {
   create() {
     this.ui = this.scene.get('UI') as UIScene;
     this.scene.bringToTop('UI');
+    soundscape(this, null, 'blizzard');
     this.busy = false;
     this.spirit = undefined;
     this.glow = undefined;
@@ -96,6 +98,7 @@ export class PostDoorScene extends Phaser.Scene {
   private enterPost() {
     this.busy = true;
     this.ui.showDialog(TEXTS.postEnter(), () => {
+      sfx(this, 'doorOpen');
       this.cameras.main
         .once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('PostOffice'))
         .fadeOut(400);
@@ -110,6 +113,7 @@ export class PostDoorScene extends Phaser.Scene {
 
   private onWake() {
     this.cameras.main.fadeIn(220);
+    soundscape(this, null, 'blizzard');
     this.handleDuelResult();
   }
 

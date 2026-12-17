@@ -3,14 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-    <title>З Днем Народження, Бусюся!</title>
+    <title>Пригоди Бусюсі</title>
+    <link rel="icon" href="data:," />
     <style>
       html, body { margin: 0; height: 100%; background: #14101a; overflow: hidden; }
       #game { width: 100vw; height: 100dvh; touch-action: none; }
+      /* На телефоні у вертикальному положенні просимо повернути екран. */
+      #rotate {
+        display: none; position: fixed; inset: 0; z-index: 10; background: #14101a; color: #ff9ccb;
+        font: bold 22px "Courier New", Courier, monospace; text-align: center;
+        align-items: center; justify-content: center; flex-direction: column; gap: 16px; padding: 24px;
+      }
+      #rotate span { font-size: 64px; }
+      @media (orientation: portrait) and (max-width: 900px) { #rotate { display: flex; } }
     </style>
   </head>
   <body>
     <div id="game"></div>
+    <div id="rotate"><span>⟳</span>Поверни телефон горизонтально</div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

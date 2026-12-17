@@ -4,6 +4,7 @@ import {
   type Door, type Hotspot, type HotspotId, type Npc, type RoomDef, type RoomId,
 } from '../data/rooms';
 import { TEXTS } from '../data/texts';
+import { sfx, soundscape } from '../systems/audio';
 import { HERO_LAYERS, makeCharacter } from '../systems/characters';
 import { findPath, type Cell } from '../systems/pathfinding';
 import { getQuest, setQuest } from '../systems/quests';
@@ -57,6 +58,7 @@ export class RoomScene extends Phaser.Scene {
   create() {
     this.ui = this.scene.get('UI') as UIScene;
     this.scene.bringToTop('UI');
+    soundscape(this, 'calm');
     this.blocked = buildBlocked(this.room);
     this.path = [];
     this.onArrive = undefined;
@@ -139,6 +141,7 @@ export class RoomScene extends Phaser.Scene {
   private enterDoor(door: Door) {
     if (door.to !== 'outside') {
       const next: RoomData = { room: door.to, spawn: door.spawn };
+      sfx(this, 'doorOpen');
       this.fadeOutThen(() => this.scene.restart(next));
     } else if (getQuest(this) === 'goOutside') {
       this.ui.showDialog(TEXTS.leave(), () => this.fadeOutThen(() => {
@@ -226,6 +229,7 @@ export class RoomScene extends Phaser.Scene {
   /** Повернення з міні-гри: вона вже виставила наступне завдання. */
   private onWake() {
     this.cameras.main.fadeIn(FADE_MS);
+    soundscape(this, 'calm');
     this.refreshHotspots();
   }
 
