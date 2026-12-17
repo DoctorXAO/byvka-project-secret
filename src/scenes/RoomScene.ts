@@ -4,6 +4,7 @@ import {
   type Door, type Hotspot, type HotspotId, type Npc, type RoomDef, type RoomId,
 } from '../data/rooms';
 import { TEXTS } from '../data/texts';
+import { HERO_LAYERS, makeCharacter } from '../systems/characters';
 import { findPath, type Cell } from '../systems/pathfinding';
 import { getQuest, setQuest } from '../systems/quests';
 import { TEX } from './BootScene';
@@ -12,8 +13,6 @@ import type { UIScene } from './UIScene';
 const HERO_SPEED = 70; // пікселів світу за секунду
 const FADE_MS = 220;
 const INTRO_SHOWN = 'introShown';
-/** Шари спрайта героїні з chars.png: тіло, штани, кофта, волосся. */
-const HERO_LAYERS = [1, 381, 15, 20];
 
 const FLOOR = {
   wood: { base: 0xc79a63, line: 0xb5874f },
@@ -88,9 +87,7 @@ export class RoomScene extends Phaser.Scene {
     }
 
     const start = center(this.heroCell);
-    this.hero = this.add
-      .container(start.x, start.y, HERO_LAYERS.map((f) => this.add.image(0, -4, TEX.chars, f)))
-      .setDepth(start.y + TILE / 2);
+    this.hero = makeCharacter(this, start.x, start.y, HERO_LAYERS).setDepth(start.y + TILE / 2);
 
     this.refreshHotspots();
 
@@ -146,7 +143,7 @@ export class RoomScene extends Phaser.Scene {
     } else if (getQuest(this) === 'goOutside') {
       this.ui.showDialog(TEXTS.leave(), () => this.fadeOutThen(() => {
         setQuest(this, 'toPost');
-        this.scene.start('Street');
+        this.scene.start('Park');
       }));
     } else {
       this.ui.showDialog(TEXTS.notReady(), () => this.walkTo(door.spawn));
@@ -252,15 +249,14 @@ export class RoomScene extends Phaser.Scene {
   private addNpc(npc: Npc) {
     const p = center(npc.cell);
     const depth = (npc.cell.y + 1) * TILE + 1;
-    const layers = npc.layers.map((f) => this.add.image(0, -4, TEX.chars, f));
     if (!npc.lying) {
-      this.add.container(p.x, p.y, layers).setDepth(depth);
+      makeCharacter(this, p.x, p.y, npc.layers).setDepth(depth);
       return;
     }
     // Лежить головою ліворуч посередині двох клітинок дивана, ноутбук на животі.
     const x = p.x + TILE / 2;
     const y = p.y + 2;
-    this.add.container(x - 4, y, layers).setAngle(-90).setDepth(depth);
+    makeCharacter(this, x - 4, y, npc.layers).setAngle(-90).setDepth(depth);
     const g = this.add.graphics().setDepth(depth + 1);
     g.fillStyle(0x3a3f47).fillRect(x - 1, y - 6, 9, 6);
     g.fillStyle(0x9aa3ad).fillRect(x, y - 5, 7, 4);

@@ -19,6 +19,7 @@ export function nextName(): string {
 const she = (text: string): Line => ({ speaker: nextName(), text });
 const mom = (text: string): Line => ({ speaker: 'Ольга', text });
 const stepdad = (text: string): Line => ({ speaker: 'Сергій', text });
+const spirit = (text: string): Line => ({ speaker: 'Злий Дух Перешкод', text });
 
 const lastPick = new Map<unknown, number>();
 /** Випадковий варіант, але не той самий двічі поспіль. */
@@ -92,6 +93,46 @@ export const TEXTS = {
   mother: (): Line[] => [mom(pick(MOM_LINES)(nextName()))],
   stepfather: (): Line[] => [stepdad(pick(STEPDAD_LINES))],
 
-  streetTitle: 'Частина 2',
-  streetBody: 'На вулиці йде сильний сніг...\n\nДалі буде!',
+  parkIntro: (): Line[] => [
+    { text: 'На вулиці мете так, що кінця парку не видно.' },
+    she('Filiale 566 десь там, за парком. Уперед!'),
+    { text: 'Веди пальцем ліворуч і праворуч. Ухилися від 5 снігових куль і не врізайся в дерева та лавки!' },
+  ],
+  parkHit: 'Ой!',
+  parkDodge: '+1',
+  parkWin: (): Line[] => [
+    she('Фух! Прорвалася!'),
+    { text: 'Попереду вже видно жовту вивіску Deutsche Post Filiale 566...' },
+  ],
+
+  spiritIntro: (): Line[] => [
+    { text: 'Перед самими дверима здіймається сніговий вихор, і з нього з\'являється...' },
+    spirit('СТІЙ! Я — Злий Дух Перешкод, логістичний елементаль!'),
+    spirit(`Усередині цієї будівлі — страшна сила. Якщо ти, ${nextName()}, наблизишся до неї, ваша потужна енергія розірве весь усесвіт!`),
+    she('Там мої посилки. Відійди.'),
+    spirit('Тоді я кидаю тобі виклик! Хрестики-нулики. Переможи мене двічі — і я відступлю.'),
+  ],
+  spiritChallenge: (): Line[] => [spirit('Готова? Хто перший виграє двічі — того й правда!')],
+  spiritLose: (): Line[] => [
+    spirit('Ха! Далі я тебе не пропущу. Тільки через мій труп!'),
+    she('Ще побачимо...'),
+  ],
+  spiritWin: (): Line[] => [
+    spirit(`Неможливо... Мене перемогла якась ${nextName()}...`),
+    spirit('Гаразд. Проходь. Але про всесвіт я попереджав!'),
+    { text: 'Злий Дух Перешкод розчиняється у сніговому вихорі.' },
+  ],
+  tttYourTurn: 'Твій хід',
+  tttSpiritTurn: 'Дух думає...',
+  tttRoundWon: 'Раунд твій!',
+  tttRoundLost: 'Раунд за духом!',
+  tttDraw: 'Нічия — переграємо!',
+  tttVictory: 'ПЕРЕМОГА!',
+  tttDefeat: 'ПОРАЗКА...',
+  tttScore: (you: number, spirit: number) => `Ти ${you} : ${spirit} Дух`,
+
+  postStub: (): Line[] => [
+    she('Нарешті! Заходжу...'),
+    { text: 'Частина 3 — далі буде!' },
+  ],
 };
