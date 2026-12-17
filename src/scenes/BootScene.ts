@@ -14,6 +14,10 @@ export const TEX = {
   bench: 'bench',
   snowball: 'snowball',
   spirit: 'spirit',
+  parcel: 'parcel',
+  parcelOpen: 'parcelOpen',
+  candy: 'candy',
+  flowers: 'flowers',
 } as const;
 
 export class BootScene extends Phaser.Scene {
@@ -29,12 +33,15 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     this.makeTextures();
-    // Параметри для розробки: ?scene=cups|faucet|park|postdoor|ttt, ?quest=washUp, ?room=bathroom
+    // Параметри для розробки: ?scene=cups|faucet|park|postdoor|ttt|postoffice|scanner|finale, ?quest=washUp, ?room=bathroom
     const params = new URLSearchParams(location.search);
     const quest = params.get('quest');
     setQuest(this, quest && quest in QUEST_TEXT ? (quest as QuestId) : 'goKitchen');
 
-    const scene = { cups: 'Cups', faucet: 'Faucet', park: 'Park', postdoor: 'PostDoor', ttt: 'TicTacToe' }[params.get('scene') ?? ''] ?? 'Room';
+    const scene = {
+      cups: 'Cups', faucet: 'Faucet', park: 'Park', postdoor: 'PostDoor', ttt: 'TicTacToe',
+      postoffice: 'PostOffice', scanner: 'Scanner', finale: 'Finale',
+    }[params.get('scene') ?? ''] ?? 'Room';
     const room = params.get('room');
     this.scene.launch('UI');
     this.scene.start(scene, room && room in ROOMS ? { room, spawn: ROOMS[room as RoomId].debugSpawn } : undefined);
@@ -98,6 +105,36 @@ export class BootScene extends Phaser.Scene {
     g.fillStyle(0xffe066).fillRect(5, 6, 2, 3).fillRect(9, 6, 2, 3);
     g.fillStyle(0x2a1657).fillRect(4, 4, 3, 1).fillRect(9, 4, 3, 1).fillRect(6, 10, 4, 1);
     g.generateTexture(TEX.spirit, 16, 16);
+
+    // Посилка: закрита й відкрита
+    g.clear();
+    g.fillStyle(0xb5835a).fillRect(1, 4, 14, 11);
+    g.fillStyle(0x8a5f3c).fillRect(1, 14, 14, 1).fillRect(14, 4, 1, 11);
+    g.fillStyle(0xe6d2a8).fillRect(7, 4, 2, 11);
+    g.fillStyle(0xffffff).fillRect(2, 8, 4, 3);
+    g.generateTexture(TEX.parcel, 16, 16);
+
+    g.clear();
+    g.fillStyle(0xb5835a).fillRect(1, 6, 14, 9);
+    g.fillStyle(0x3b2a1e).fillRect(2, 6, 12, 3);
+    g.fillStyle(0xc4946a).fillRect(0, 3, 4, 3).fillRect(12, 3, 4, 3);
+    g.fillStyle(0x8a5f3c).fillRect(1, 14, 14, 1);
+    g.generateTexture(TEX.parcelOpen, 16, 16);
+
+    // Пакет цукерок
+    g.clear();
+    g.fillStyle(0xff6fb5).fillRect(1, 3, 8, 9);
+    g.fillStyle(0xffffff).fillRect(3, 0, 4, 3).fillRect(2, 6, 2, 2).fillRect(6, 8, 2, 2);
+    g.fillStyle(0xd9488f).fillRect(3, 2, 4, 1);
+    g.generateTexture(TEX.candy, 10, 12);
+
+    // Пурпурні в'язані квіти у вазі
+    g.clear();
+    g.fillStyle(0x3f9a63).fillRect(3, 6, 1, 6).fillRect(7, 5, 1, 7).fillRect(11, 6, 1, 6);
+    g.fillStyle(0xa64ac9).fillRect(1, 2, 5, 5).fillRect(5, 0, 5, 5).fillRect(9, 2, 5, 5);
+    g.fillStyle(0xd9a6f2).fillRect(3, 4, 1, 1).fillRect(7, 2, 1, 1).fillRect(11, 4, 1, 1);
+    g.fillStyle(0xe8dccb).fillRect(4, 11, 7, 5);
+    g.generateTexture(TEX.flowers, 15, 16);
 
     g.destroy();
   }

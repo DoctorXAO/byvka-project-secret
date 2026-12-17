@@ -20,6 +20,8 @@ const she = (text: string): Line => ({ speaker: nextName(), text });
 const mom = (text: string): Line => ({ speaker: 'Ольга', text });
 const stepdad = (text: string): Line => ({ speaker: 'Сергій', text });
 const spirit = (text: string): Line => ({ speaker: 'Злий Дух Перешкод', text });
+const worker = (text: string): Line => ({ speaker: 'Працівниця', text });
+const potuzhnich = (text: string): Line => ({ speaker: 'Найпотужніший Потужніч Потужносвіту', text });
 
 const lastPick = new Map<unknown, number>();
 /** Випадковий варіант, але не той самий двічі поспіль. */
@@ -131,8 +133,48 @@ export const TEXTS = {
   tttDefeat: 'ПОРАЗКА...',
   tttScore: (you: number, spirit: number) => `Ти ${you} : ${spirit} Дух`,
 
-  postStub: (): Line[] => [
-    she('Нарешті! Заходжу...'),
-    { text: 'Частина 3 — далі буде!' },
+  postEnter: (): Line[] => [she('Нарешті! Заходжу...')],
+
+  workerIntro: (): Line[] => [
+    worker('Вітаю у Deutsche Post! Ви по посилки? Ваш штрихкод, будь ласка.'),
+    she('Зараз, він у мене в застосунку...'),
   ],
+  scannerIntro: (): Line[] => [
+    { text: 'Наведи телефон на сканер і втримай. Обережно: працівниця постійно його зсуває!' },
+  ],
+  scanFail: 'Не пройшло, ще раз!',
+  scanOk: 'ПІК!',
+  scanHud: (parcel: number, done: number, need: number) => `Посилка ${parcel}: ${done}/${need}`,
+  scannerSecond: (): Line[] => [
+    worker('О, нарешті пройшло! Тримайте першу посилку.'),
+    worker('Тепер друга. Тільки в мене щось рука сьогодні неспокійна...'),
+  ],
+  scannerDone: (): Line[] => [worker('Є! Ось і друга посилка.')],
+  thirdParcel: (): Line[] => [
+    worker('Зачекайте... У комп\'ютері на ваше ім\'я записана ще одна посилка.'),
+    { text: 'Працівниця виносить третю коробку. На ній написано: «Відкрий мене зараз».' },
+  ],
+
+  finaleOpen: (): Line[] => [she('«Відкрий мене зараз»? Ну, якщо так просять...')],
+  finaleBite: (): Line[] => [
+    potuzhnich('З Днем Народження!!!'),
+    she('Ай! Не кусайся!.. Стривай, то це ТИ був у посилці?!'),
+  ],
+  finaleShout: 'З ДНЕМ НАРОДЖЕННЯ!!!',
+  finaleEvening: (): Line[] => [
+    { text: `Увечері ${nextName()}, Ольга, Сергій і Найпотужніший Потужніч Потужносвіту разом сидять на дивані й дивляться новорічний фільм.` },
+    { text: 'У кутку лежать дві вже відкриті посилки, а поруч — три пакети цукерок.' },
+  ],
+  finaleFlowers: (): Line[] => [{ text: 'А на столі з\'являються пурпурні в\'язані квіти...' }],
+
+  creditsTitle: 'З Днем Народження!',
+  credits: (): [string, string][] => [
+    ['Головна героїня', NAMES.join(', ')],
+    ['Мати', 'Ольга'],
+    ['Відчим', 'Сергій'],
+    ['Працівниця', 'Породження хаосу'],
+    ['Злий дух перешкод', 'Породження логіки'],
+    ['Найпотужніший Потужніч Потужносвіту', 'Найвеличніший Сергій'],
+  ],
+  creditsEnd: 'Кінець',
 };

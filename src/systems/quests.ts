@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
 
 /** Кроки сюжету по порядку. Нові етапи додаються сюди. */
-export type QuestId = 'goKitchen' | 'makeCoffee' | 'washUp' | 'goOutside' | 'toPost' | 'beatSpirit' | 'enterPost';
+export type QuestId = 'goKitchen' | 'makeCoffee' | 'washUp' | 'goOutside' | 'toPost' | 'beatSpirit' | 'enterPost'
+  | 'getParcels' | 'openParcel' | 'done';
 
 export const QUEST_TEXT: Record<QuestId, string> = {
   goKitchen: 'Потрібно піти на кухню і зробити каву',
@@ -11,6 +12,9 @@ export const QUEST_TEXT: Record<QuestId, string> = {
   toPost: 'Пройти крізь заметіль до Deutsche Post Filiale 566',
   beatSpirit: 'Перемогти Злого Духа Перешкод у хрестики-нулики',
   enterPost: 'Зайти у Deutsche Post Filiale 566',
+  getParcels: 'Показати штрихкод і отримати посилки',
+  openParcel: 'Відкрити третю посилку',
+  done: 'З Днем Народження!',
 };
 
 const KEY = 'quest';

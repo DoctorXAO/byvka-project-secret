@@ -6,6 +6,9 @@ import { FaucetScene } from './scenes/FaucetScene';
 import { ParkScene } from './scenes/ParkScene';
 import { PostDoorScene } from './scenes/PostDoorScene';
 import { TicTacToeScene } from './scenes/TicTacToeScene';
+import { PostOfficeScene } from './scenes/PostOfficeScene';
+import { ScannerScene } from './scenes/ScannerScene';
+import { FinaleScene } from './scenes/FinaleScene';
 import { UIScene } from './scenes/UIScene';
 
 export const GAME_W = 640;
@@ -23,7 +26,7 @@ const game = new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene, RoomScene, CupsScene, FaucetScene, ParkScene, PostDoorScene, TicTacToeScene, UIScene],
+  scene: [BootScene, RoomScene, CupsScene, FaucetScene, ParkScene, PostDoorScene, TicTacToeScene, PostOfficeScene, ScannerScene, FinaleScene, UIScene],
 });
 
 // Для налагодження з консолі браузера.

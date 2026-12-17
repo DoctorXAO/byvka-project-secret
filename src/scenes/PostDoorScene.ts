@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { TEXTS } from '../data/texts';
 import { HERO_LAYERS, makeCharacter } from '../systems/characters';
 import { getQuest, setQuest } from '../systems/quests';
+import { Walker } from '../systems/walker';
 import { TEX } from './BootScene';
 import { DUEL_RESULT } from './TicTacToeScene';
 import type { UIScene } from './UIScene';
@@ -28,8 +29,7 @@ export class PostDoorScene extends Phaser.Scene {
   private hero!: Phaser.GameObjects.Container;
   private spirit?: Phaser.GameObjects.Image;
   private glow?: Phaser.GameObjects.Rectangle;
-  private target?: { x: number; y: number };
-  private onArrive?: () => void;
+  private walker!: Walker;
   private busy = false;
 
   constructor() {
@@ -39,8 +39,6 @@ export class PostDoorScene extends Phaser.Scene {
   create() {
     this.ui = this.scene.get('UI') as UIScene;
     this.scene.bringToTop('UI');
-    this.target = undefined;
-    this.onArrive = undefined;
     this.busy = false;
     this.spirit = undefined;
     this.glow = undefined;
@@ -48,6 +46,7 @@ export class PostDoorScene extends Phaser.Scene {
 
     this.drawFacade();
     this.hero = makeCharacter(this, W / 2, 430, HERO_LAYERS).setScale(SPRITE_SCALE).setDepth(430);
+    this.walker = new Walker(this.hero, HERO_SPEED, SPRITE_SCALE, GROUND);
 
     this.add.particles(0, 0, TEX.pixel, {
       x: { min: 0, max: W + 80 },
@@ -79,44 +78,28 @@ export class PostDoorScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
-    if (!this.target) return;
-    const step = (HERO_SPEED * delta) / 1000;
-    const dx = this.target.x - this.hero.x;
-    const dy = this.target.y - this.hero.y;
-    const dist = Math.hypot(dx, dy);
-    if (Math.abs(dx) > 1) this.hero.setScale(dx < 0 ? -SPRITE_SCALE : SPRITE_SCALE, SPRITE_SCALE);
-
-    if (dist <= step) {
-      this.hero.setPosition(this.target.x, this.target.y);
-      this.target = undefined;
-      const arrive = this.onArrive;
-      this.onArrive = undefined;
-      arrive?.();
-    } else {
-      this.hero.x += (dx / dist) * step;
-      this.hero.y += (dy / dist) * step;
-    }
-    this.hero.setDepth(this.hero.y);
+    this.walker.update(delta);
   }
 
   private onTap(pointer: Phaser.Input.Pointer) {
     if (this.busy || this.ui.dialogOpen || pointer.downTime === this.ui.consumedDownTime) return;
 
     if (this.spirit && Phaser.Math.Distance.Between(pointer.x, pointer.y, SPIRIT.x, SPIRIT.y) < 55) {
-      this.walkTo(SPIRIT_STAND, () => this.startDuel());
+      this.walker.walkTo(SPIRIT_STAND.x, SPIRIT_STAND.y, () => this.startDuel());
     } else if (!this.spirit && DOOR.contains(pointer.x, pointer.y)) {
-      this.walkTo(DOOR_STAND, () => this.ui.showDialog(TEXTS.postStub()));
+      this.walker.walkTo(DOOR_STAND.x, DOOR_STAND.y, () => this.enterPost());
     } else {
-      this.walkTo({
-        x: Phaser.Math.Clamp(pointer.x, GROUND.left, GROUND.right),
-        y: Phaser.Math.Clamp(pointer.y, GROUND.top, GROUND.bottom),
-      });
+      this.walker.walkTo(pointer.x, pointer.y);
     }
   }
 
-  private walkTo(target: { x: number; y: number }, onArrive?: () => void) {
-    this.target = target;
-    this.onArrive = onArrive;
+  private enterPost() {
+    this.busy = true;
+    this.ui.showDialog(TEXTS.postEnter(), () => {
+      this.cameras.main
+        .once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('PostOffice'))
+        .fadeOut(400);
+    });
   }
 
   private startDuel() {

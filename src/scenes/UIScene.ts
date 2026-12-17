@@ -9,6 +9,7 @@ const H = 480;
 /** Інтерфейс поверх усіх сцен: список завдань і вікно діалогу. */
 export class UIScene extends Phaser.Scene {
   private questPanel!: Phaser.GameObjects.Rectangle;
+  private questTitle!: Phaser.GameObjects.Text;
   private questText!: Phaser.GameObjects.Text;
   private dialog!: Phaser.GameObjects.Container;
   private speakerText!: Phaser.GameObjects.Text;
@@ -31,7 +32,7 @@ export class UIScene extends Phaser.Scene {
     // Праворуч угорі — щоб не закривати кухню ліворуч.
     const qx = W - 244;
     this.questPanel = this.add.rectangle(qx, 8, 236, 50, 0x000000, 0.6).setOrigin(0);
-    this.add.text(qx + 8, 13, 'ЗАВДАННЯ', { fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: '#ffd23f' });
+    this.questTitle = this.add.text(qx + 8, 13, 'ЗАВДАННЯ', { fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: '#ffd23f' });
     this.questText = this.add.text(qx + 8, 30, '', {
       fontFamily: FONT, fontSize: '14px', color: '#ffffff', wordWrap: { width: 220 },
     });
@@ -53,6 +54,11 @@ export class UIScene extends Phaser.Scene {
       this.consumedDownTime = pointer.downTime;
       this.advance();
     });
+  }
+
+  /** Ховає панель завдань (наприклад, у фінальній кат-сцені). */
+  setQuestVisible(visible: boolean) {
+    for (const o of [this.questPanel, this.questTitle, this.questText]) o.setVisible(visible);
   }
 
   /** Показує репліки по черзі; тап — наступна. onDone викликається після останньої. */

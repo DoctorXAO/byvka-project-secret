@@ -1,4 +1,5 @@
 import type { Cell } from '../systems/pathfinding';
+import { OLHA_LAYERS, SERHII_LAYERS, type Layer } from './characters';
 
 export const TILE = 16;
 /** Кількість рядів зверху, зайнятих задньою стіною. */
@@ -53,7 +54,7 @@ export interface Hotspot {
 export interface Npc {
   cell: Cell;
   /** Шари з chars.png: тіло, штани, одяг, волосся. */
-  layers: number[];
+  layers: Layer[];
   /** Лежить на дивані з ноутбуком: спрайт повернутий і займає дві клітинки. */
   lying?: boolean;
 }
@@ -89,8 +90,8 @@ export const ROOMS: Record<RoomId, RoomDef> = {
       { id: 'stepfather', area: { x: 4, y: 2, w: 2, h: 1 }, stand: { x: 5, y: 3 } },
     ],
     npcs: [
-      { cell: { x: 2, y: 2 }, layers: [0, 327, 11, 236] },
-      { cell: { x: 4, y: 2 }, layers: [1, 57, 285, 239], lying: true },
+      { cell: { x: 2, y: 2 }, layers: OLHA_LAYERS },
+      { cell: { x: 4, y: 2 }, layers: SERHII_LAYERS, lying: true },
     ],
     props: [
       { frame: F.plantA, x: 2, y: 1, dy: -7 },
