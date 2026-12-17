@@ -1,7 +1,5 @@
 import Phaser from 'phaser';
-import {
-  COLS, CUPBOARD, HERO_START, KITCHEN_FLOOR, PROPS, ROWS, TILE, WALL_ROWS, WINDOW, buildBlocked,
-} from '../data/apartment';
+import { ROOMS, START, TILE, WALL_ROWS, buildBlocked, type Door, type RoomDef, type RoomId } from '../data/rooms';
 import { TEXTS } from '../data/texts';
 import { findPath, type Cell } from '../systems/pathfinding';
 import { getQuest, setQuest } from '../systems/quests';
@@ -9,61 +7,96 @@ import { TEX } from './BootScene';
 import type { UIScene } from './UIScene';
 
 const HERO_SPEED = 70; // пікселів світу за секунду
+const FADE_MS = 220;
+const INTRO_SHOWN = 'introShown';
 /** Шари спрайта героїні з chars.png: тіло, штани, кофта, волосся. */
 const HERO_LAYERS = [1, 381, 15, 20];
 
-const center = (c: Cell) => ({ x: c.x * TILE + TILE / 2, y: c.y * TILE + TILE / 2 });
+const FLOOR = {
+  wood: { base: 0xc79a63, line: 0xb5874f },
+  tile: { a: 0xe9e4da, b: 0xcfd8dc },
+};
 
-/** Рівень 1: квартира, вид зверху. */
-export class ApartmentScene extends Phaser.Scene {
+interface RoomData {
+  room?: RoomId;
+  spawn?: Cell;
+}
+
+const center = (c: Cell) => ({ x: c.x * TILE + TILE / 2, y: c.y * TILE + TILE / 2 });
+const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y;
+
+/** Кімната квартири, вид зверху. Одна сцена для всіх кімнат — перезапускається з іншими даними. */
+export class RoomScene extends Phaser.Scene {
   private ui!: UIScene;
+  private roomId!: RoomId;
+  private room!: RoomDef;
   private blocked!: boolean[][];
   private hero!: Phaser.GameObjects.Container;
   private heroCell!: Cell;
   private path: Cell[] = [];
   private onArrive?: () => void;
   private cupboardGlow?: Phaser.GameObjects.Rectangle;
+  private leaving = false;
 
   constructor() {
-    super('Apartment');
+    super('Room');
+  }
+
+  init(data: RoomData) {
+    this.roomId = data.room ?? START.room;
+    this.room = ROOMS[this.roomId];
+    this.heroCell = { ...(data.spawn ?? START.spawn) };
   }
 
   create() {
     this.ui = this.scene.get('UI') as UIScene;
     this.scene.bringToTop('UI');
-    this.blocked = buildBlocked();
+    this.blocked = buildBlocked(this.room);
     this.path = [];
     this.onArrive = undefined;
+    this.cupboardGlow = undefined;
+    this.leaving = false;
 
-    // Світ 320×240 показуємо з подвійним збільшенням на canvas 640×480.
-    this.cameras.main.setZoom(2).centerOn((COLS * TILE) / 2, (ROWS * TILE) / 2);
+    // Найбільше ціле збільшення, за якого кімната вміщується на екрані.
+    const w = this.room.cols * TILE;
+    const h = this.room.rows * TILE;
+    const cam = this.cameras.main;
+    cam.setZoom(Math.max(1, Math.floor(Math.min(cam.width / w, cam.height / h)))).centerOn(w / 2, h / 2);
+    cam.fadeIn(FADE_MS);
 
     this.drawRoom();
-    this.drawWindow();
-    for (const p of PROPS) {
+    if (this.room.window) this.drawWindow(this.room.window);
+    for (const p of this.room.props) {
       const onWall = p.y < WALL_ROWS;
-      this.add.image(p.x * TILE, p.y * TILE + (p.dy ?? 0), TEX.indoor, p.frame)
+      this.add.image(p.x * TILE, p.y * TILE + (p.dy ?? 0), p.texture ?? TEX.indoor, p.frame)
         .setOrigin(0)
         .setDepth(onWall ? 2 : (p.y + 1) * TILE);
     }
-    this.drawDeskItems();
+    if (this.room.desk) this.drawDeskItems(this.room.desk);
+    for (const d of this.room.doors) this.addGlow({ ...d.cell, w: 1, h: 1 }, 0x9be7ff);
 
-    this.heroCell = { ...HERO_START };
     const start = center(this.heroCell);
-    this.hero = this.add.container(start.x, start.y, HERO_LAYERS.map((f) => this.add.image(0, -4, TEX.chars, f)));
+    this.hero = this.add
+      .container(start.x, start.y, HERO_LAYERS.map((f) => this.add.image(0, -4, TEX.chars, f)))
+      .setDepth(start.y + TILE / 2);
 
-    if (getQuest(this) === 'goKitchen') this.cupboardGlow = this.addGlow(CUPBOARD.area);
+    if (this.room.cupboard && getQuest(this) === 'goKitchen') {
+      this.cupboardGlow = this.addGlow(this.room.cupboard.area, 0xfff27a);
+    }
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.onTap, this);
     this.events.on(Phaser.Scenes.Events.WAKE, this.onWake, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.WAKE, this.onWake, this));
 
-    if (getQuest(this) === 'goKitchen') this.ui.showDialog(TEXTS.intro());
+    if (!this.registry.get(INTRO_SHOWN)) {
+      this.registry.set(INTRO_SHOWN, true);
+      this.ui.showDialog(TEXTS.intro());
+    }
   }
 
   update(_time: number, delta: number) {
     const next = this.path[0];
-    if (!next) return;
+    if (!next || this.leaving) return;
 
     const target = center(next);
     const step = (HERO_SPEED * delta) / 1000;
@@ -76,11 +109,7 @@ export class ApartmentScene extends Phaser.Scene {
       this.hero.setPosition(target.x, target.y);
       this.heroCell = next;
       this.path.shift();
-      if (this.path.length === 0) {
-        const arrive = this.onArrive;
-        this.onArrive = undefined;
-        arrive?.();
-      }
+      if (this.path.length === 0) this.arrived();
     } else {
       this.hero.x += (dx / dist) * step;
       this.hero.y += (dy / dist) * step;
@@ -88,15 +117,37 @@ export class ApartmentScene extends Phaser.Scene {
     this.hero.setDepth(this.hero.y + TILE / 2);
   }
 
+  private arrived() {
+    const door = this.room.doors.find((d) => same(d.cell, this.heroCell));
+    if (door) {
+      this.leave(door);
+      return;
+    }
+    const arrive = this.onArrive;
+    this.onArrive = undefined;
+    arrive?.();
+  }
+
+  /** Перехід в іншу кімнату через затемнення. */
+  private leave(door: Door) {
+    this.leaving = true;
+    this.cameras.main
+      .once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+        this.scene.restart({ room: door.to, spawn: door.spawn } satisfies RoomData);
+      })
+      .fadeOut(FADE_MS);
+  }
+
   private onTap(pointer: Phaser.Input.Pointer) {
-    if (this.ui.dialogOpen || pointer.downTime === this.ui.consumedDownTime) return;
+    if (this.leaving || this.ui.dialogOpen || pointer.downTime === this.ui.consumedDownTime) return;
 
     const tapped: Cell = { x: Math.floor(pointer.worldX / TILE), y: Math.floor(pointer.worldY / TILE) };
-    const a = CUPBOARD.area;
-    const onCupboard = !!this.cupboardGlow
+    const cupboard = this.room.cupboard;
+    const a = cupboard?.area;
+    const onCupboard = !!this.cupboardGlow && !!a
       && tapped.x >= a.x && tapped.x < a.x + a.w && tapped.y >= a.y && tapped.y < a.y + a.h;
 
-    if (onCupboard) this.walkTo(CUPBOARD.stand, () => this.startCups());
+    if (onCupboard) this.walkTo(cupboard!.stand, () => this.startCups());
     else this.walkTo(tapped);
   }
 
@@ -107,7 +158,7 @@ export class ApartmentScene extends Phaser.Scene {
     this.path = this.path[0] ? [from, ...rest] : rest;
 
     const end = this.path.at(-1) ?? this.heroCell;
-    const reached = end.x === to.x && end.y === to.y;
+    const reached = same(end, to);
     this.onArrive = reached ? onArrive : undefined;
     if (this.path.length === 0) {
       if (reached) {
@@ -129,6 +180,7 @@ export class ApartmentScene extends Phaser.Scene {
   }
 
   private onWake() {
+    this.cameras.main.fadeIn(FADE_MS);
     if (getQuest(this) !== 'goKitchen') return;
     setQuest(this, 'makeCoffee');
     this.cupboardGlow?.destroy();
@@ -137,11 +189,11 @@ export class ApartmentScene extends Phaser.Scene {
   }
 
   /** Пульсуюча рамка навколо ключового місця. */
-  private addGlow(area: { x: number; y: number; w: number; h: number }) {
+  private addGlow(area: { x: number; y: number; w: number; h: number }, color: number) {
     const glow = this.add
-      .rectangle(area.x * TILE, area.y * TILE, area.w * TILE, area.h * TILE, 0xfff27a, 0.25)
+      .rectangle(area.x * TILE, area.y * TILE, area.w * TILE, area.h * TILE, color, 0.25)
       .setOrigin(0)
-      .setStrokeStyle(1, 0xfff27a)
+      .setStrokeStyle(1, color)
       .setDepth(1000);
     this.tweens.add({ targets: glow, alpha: 0.25, duration: 600, yoyo: true, repeat: -1 });
     return glow;
@@ -149,22 +201,22 @@ export class ApartmentScene extends Phaser.Scene {
 
   private drawRoom() {
     const g = this.add.graphics();
-    const w = COLS * TILE;
-    const h = ROWS * TILE;
+    const { cols, rows, floor, doors } = this.room;
+    const w = cols * TILE;
+    const h = rows * TILE;
 
-    // Дерев'яна підлога
-    g.fillStyle(0xc79a63).fillRect(0, 0, w, h);
-    g.fillStyle(0xb5874f);
-    for (let y = WALL_ROWS; y < ROWS; y++) {
-      g.fillRect(0, y * TILE + TILE - 1, w, 1);
-      for (let x = (y % 2) * TILE; x < w; x += TILE * 2) g.fillRect(x, y * TILE, 1, TILE);
-    }
-
-    // Плитка на кухні
-    const k = KITCHEN_FLOOR;
-    for (let y = k.y; y < k.y + k.h; y++) {
-      for (let x = k.x; x < k.x + k.w; x++) {
-        g.fillStyle((x + y) % 2 ? 0xe9e4da : 0xcfd8dc).fillRect(x * TILE, y * TILE, TILE, TILE);
+    if (floor === 'wood') {
+      g.fillStyle(FLOOR.wood.base).fillRect(0, 0, w, h);
+      g.fillStyle(FLOOR.wood.line);
+      for (let y = WALL_ROWS; y < rows; y++) {
+        g.fillRect(0, y * TILE + TILE - 1, w, 1);
+        for (let x = (y % 2) * TILE; x < w; x += TILE * 2) g.fillRect(x, y * TILE, 1, TILE);
+      }
+    } else {
+      for (let y = WALL_ROWS; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          g.fillStyle((x + y) % 2 ? FLOOR.tile.a : FLOOR.tile.b).fillRect(x * TILE, y * TILE, TILE, TILE);
+        }
       }
     }
 
@@ -176,10 +228,17 @@ export class ApartmentScene extends Phaser.Scene {
     // Бічні та нижня стіни (вид зверху)
     g.fillStyle(0x4a3b47);
     g.fillRect(0, 0, TILE, h).fillRect(w - TILE, 0, TILE, h).fillRect(0, h - TILE, w, TILE).fillRect(0, 0, w, 2);
+
+    // Дверні проходи в стінах
+    g.fillStyle(0x8f6f4a);
+    for (const d of doors) g.fillRect(d.cell.x * TILE, d.cell.y * TILE, TILE, TILE);
   }
 
-  private drawWindow() {
-    const { x, y, w, h } = WINDOW;
+  private drawWindow(win: { x: number; w: number }) {
+    const x = win.x * TILE;
+    const y = 4;
+    const w = win.w * TILE;
+    const h = 18;
     const g = this.add.graphics().setDepth(1);
     g.fillStyle(0x8b6b4a).fillRect(x - 2, y - 2, w + 4, h + 4);
     g.fillStyle(0x6f8fb3).fillRect(x, y, w, h);
@@ -190,7 +249,7 @@ export class ApartmentScene extends Phaser.Scene {
       speedY: { min: 8, max: 14 },
       speedX: { min: -2, max: 2 },
       lifespan: 1100,
-      frequency: 45,
+      frequency: 60,
       advance: 1100,
     }).setDepth(1);
 
@@ -201,10 +260,10 @@ export class ApartmentScene extends Phaser.Scene {
   }
 
   /** Планери, зошити й лампа на робочому столі. */
-  private drawDeskItems() {
-    const g = this.add.graphics().setDepth(3 * TILE + 1);
-    const x = 13 * TILE;
-    const y = 2 * TILE;
+  private drawDeskItems(desk: Cell) {
+    const g = this.add.graphics().setDepth((desk.y + 1) * TILE + 1);
+    const x = desk.x * TILE;
+    const y = desk.y * TILE;
     g.fillStyle(0xff9ccb).fillRect(x + 20, y + 3, 6, 7);
     g.fillStyle(0x7fc8f8).fillRect(x + 28, y + 2, 6, 7);
     g.fillStyle(0xffffff).fillRect(x + 21, y + 4, 4, 1).fillRect(x + 29, y + 3, 4, 1);

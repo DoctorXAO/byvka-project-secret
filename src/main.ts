@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
-import { ApartmentScene } from './scenes/ApartmentScene';
+import { RoomScene } from './scenes/RoomScene';
 import { CupsScene } from './scenes/CupsScene';
 import { UIScene } from './scenes/UIScene';
 
@@ -19,7 +19,7 @@ const game = new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene, ApartmentScene, CupsScene, UIScene],
+  scene: [BootScene, RoomScene, CupsScene, UIScene],
 });
 
 // Для налагодження з консолі браузера.

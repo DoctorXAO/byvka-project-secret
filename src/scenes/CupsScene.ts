@@ -197,8 +197,8 @@ export class CupsScene extends Phaser.Scene {
 
   private finish() {
     this.scene.stop();
-    if (this.scene.isSleeping('Apartment')) this.scene.wake('Apartment');
-    else this.scene.start('Apartment');
+    if (this.scene.isSleeping('Room')) this.scene.wake('Room');
+    else this.scene.start('Room');
   }
 
   private closeDoor(cab: Cabinet, onComplete?: () => void) {
