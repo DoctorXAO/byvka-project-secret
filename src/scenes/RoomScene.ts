@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
-import { ROOMS, START, TILE, WALL_ROWS, buildBlocked, type Door, type RoomDef, type RoomId } from '../data/rooms';
+import {
+  ROOMS, START, TILE, WALL_ROWS, buildBlocked,
+  type Door, type Hotspot, type HotspotId, type Npc, type RoomDef, type RoomId,
+} from '../data/rooms';
 import { TEXTS } from '../data/texts';
 import { findPath, type Cell } from '../systems/pathfinding';
 import { getQuest, setQuest } from '../systems/quests';
@@ -16,14 +19,18 @@ const FLOOR = {
   wood: { base: 0xc79a63, line: 0xb5874f },
   tile: { a: 0xe9e4da, b: 0xcfd8dc },
 };
+const GLOW = { door: 0x9be7ff, place: 0xfff27a, npc: 0xff9ccb };
+const NPC_IDS: HotspotId[] = ['mother', 'stepfather'];
 
 interface RoomData {
   room?: RoomId;
   spawn?: Cell;
 }
+type Area = Hotspot['area'];
 
 const center = (c: Cell) => ({ x: c.x * TILE + TILE / 2, y: c.y * TILE + TILE / 2 });
 const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y;
+const inside = (c: Cell, a: Area) => c.x >= a.x && c.x < a.x + a.w && c.y >= a.y && c.y < a.y + a.h;
 
 /** Кімната квартири, вид зверху. Одна сцена для всіх кімнат — перезапускається з іншими даними. */
 export class RoomScene extends Phaser.Scene {
@@ -35,7 +42,7 @@ export class RoomScene extends Phaser.Scene {
   private heroCell!: Cell;
   private path: Cell[] = [];
   private onArrive?: () => void;
-  private cupboardGlow?: Phaser.GameObjects.Rectangle;
+  private hotspotGlows: Phaser.GameObjects.Rectangle[] = [];
   private leaving = false;
 
   constructor() {
@@ -54,7 +61,7 @@ export class RoomScene extends Phaser.Scene {
     this.blocked = buildBlocked(this.room);
     this.path = [];
     this.onArrive = undefined;
-    this.cupboardGlow = undefined;
+    this.hotspotGlows = [];
     this.leaving = false;
 
     // Найбільше ціле збільшення, за якого кімната вміщується на екрані.
@@ -73,16 +80,19 @@ export class RoomScene extends Phaser.Scene {
         .setDepth(onWall ? 2 : (p.y + 1) * TILE);
     }
     if (this.room.desk) this.drawDeskItems(this.room.desk);
-    for (const d of this.room.doors) this.addGlow({ ...d.cell, w: 1, h: 1 }, 0x9be7ff);
+    for (const n of this.room.npcs ?? []) this.addNpc(n);
+    for (const d of this.room.doors) {
+      // Двері в задній стіні вищі за клітинку.
+      const onWall = d.cell.y < WALL_ROWS;
+      this.addGlow({ x: d.cell.x, y: onWall ? 0.5 : d.cell.y, w: 1, h: onWall ? 1.5 : 1 }, GLOW.door);
+    }
 
     const start = center(this.heroCell);
     this.hero = this.add
       .container(start.x, start.y, HERO_LAYERS.map((f) => this.add.image(0, -4, TEX.chars, f)))
       .setDepth(start.y + TILE / 2);
 
-    if (this.room.cupboard && getQuest(this) === 'goKitchen') {
-      this.cupboardGlow = this.addGlow(this.room.cupboard.area, 0xfff27a);
-    }
+    this.refreshHotspots();
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.onTap, this);
     this.events.on(Phaser.Scenes.Events.WAKE, this.onWake, this);
@@ -90,7 +100,7 @@ export class RoomScene extends Phaser.Scene {
 
     if (!this.registry.get(INTRO_SHOWN)) {
       this.registry.set(INTRO_SHOWN, true);
-      this.ui.showDialog(TEXTS.intro());
+      if (getQuest(this) === 'goKitchen') this.ui.showDialog(TEXTS.intro());
     }
   }
 
@@ -120,7 +130,8 @@ export class RoomScene extends Phaser.Scene {
   private arrived() {
     const door = this.room.doors.find((d) => same(d.cell, this.heroCell));
     if (door) {
-      this.leave(door);
+      this.onArrive = undefined;
+      this.enterDoor(door);
       return;
     }
     const arrive = this.onArrive;
@@ -128,26 +139,31 @@ export class RoomScene extends Phaser.Scene {
     arrive?.();
   }
 
-  /** Перехід в іншу кімнату через затемнення. */
-  private leave(door: Door) {
+  private enterDoor(door: Door) {
+    if (door.to !== 'outside') {
+      const next: RoomData = { room: door.to, spawn: door.spawn };
+      this.fadeOutThen(() => this.scene.restart(next));
+    } else if (getQuest(this) === 'goOutside') {
+      this.ui.showDialog(TEXTS.leave(), () => this.fadeOutThen(() => {
+        setQuest(this, 'toPost');
+        this.scene.start('Street');
+      }));
+    } else {
+      this.ui.showDialog(TEXTS.notReady(), () => this.walkTo(door.spawn));
+    }
+  }
+
+  private fadeOutThen(next: () => void) {
     this.leaving = true;
-    this.cameras.main
-      .once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-        this.scene.restart({ room: door.to, spawn: door.spawn } satisfies RoomData);
-      })
-      .fadeOut(FADE_MS);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, next).fadeOut(FADE_MS);
   }
 
   private onTap(pointer: Phaser.Input.Pointer) {
     if (this.leaving || this.ui.dialogOpen || pointer.downTime === this.ui.consumedDownTime) return;
 
     const tapped: Cell = { x: Math.floor(pointer.worldX / TILE), y: Math.floor(pointer.worldY / TILE) };
-    const cupboard = this.room.cupboard;
-    const a = cupboard?.area;
-    const onCupboard = !!this.cupboardGlow && !!a
-      && tapped.x >= a.x && tapped.x < a.x + a.w && tapped.y >= a.y && tapped.y < a.y + a.h;
-
-    if (onCupboard) this.walkTo(cupboard!.stand, () => this.startCups());
+    const spot = this.activeHotspots().find((s) => inside(tapped, s.area));
+    if (spot) this.walkTo(spot.stand, () => this.interact(spot.id));
     else this.walkTo(tapped);
   }
 
@@ -173,23 +189,57 @@ export class RoomScene extends Phaser.Scene {
     this.tweens.add({ targets: marker, scale: 2.2, alpha: 0, duration: 350, onComplete: () => marker.destroy() });
   }
 
-  private startCups() {
+  /** Які ключові місця доступні на поточному кроці сюжету. */
+  private activeHotspots(): Hotspot[] {
+    const quest = getQuest(this);
+    const active: Record<HotspotId, boolean> = {
+      cupboard: quest === 'goKitchen',
+      coffee: quest === 'makeCoffee',
+      sink: quest === 'washUp',
+      mother: true,
+      stepfather: true,
+    };
+    return (this.room.hotspots ?? []).filter((s) => active[s.id]);
+  }
+
+  private interact(id: HotspotId) {
+    switch (id) {
+      case 'cupboard':
+        return this.startMinigame('Cups');
+      case 'sink':
+        return this.startMinigame('Faucet');
+      case 'coffee':
+        return this.ui.showDialog(TEXTS.coffee(), () => {
+          setQuest(this, 'washUp');
+          this.refreshHotspots();
+        });
+      case 'mother':
+        return this.ui.showDialog(TEXTS.mother());
+      case 'stepfather':
+        return this.ui.showDialog(TEXTS.stepfather());
+    }
+  }
+
+  private startMinigame(key: 'Cups' | 'Faucet') {
     this.scene.sleep();
-    this.scene.run('Cups');
+    this.scene.run(key);
     this.scene.bringToTop('UI');
   }
 
+  /** Повернення з міні-гри: вона вже виставила наступне завдання. */
   private onWake() {
     this.cameras.main.fadeIn(FADE_MS);
-    if (getQuest(this) !== 'goKitchen') return;
-    setQuest(this, 'makeCoffee');
-    this.cupboardGlow?.destroy();
-    this.cupboardGlow = undefined;
-    this.ui.showDialog(TEXTS.prototypeEnd());
+    this.refreshHotspots();
+  }
+
+  private refreshHotspots() {
+    for (const g of this.hotspotGlows) g.destroy();
+    this.hotspotGlows = this.activeHotspots().map((s) =>
+      this.addGlow(s.area, NPC_IDS.includes(s.id) ? GLOW.npc : GLOW.place));
   }
 
   /** Пульсуюча рамка навколо ключового місця. */
-  private addGlow(area: { x: number; y: number; w: number; h: number }, color: number) {
+  private addGlow(area: Area, color: number) {
     const glow = this.add
       .rectangle(area.x * TILE, area.y * TILE, area.w * TILE, area.h * TILE, color, 0.25)
       .setOrigin(0)
@@ -197,6 +247,18 @@ export class RoomScene extends Phaser.Scene {
       .setDepth(1000);
     this.tweens.add({ targets: glow, alpha: 0.25, duration: 600, yoyo: true, repeat: -1 });
     return glow;
+  }
+
+  private addNpc(npc: Npc) {
+    const p = center(npc.cell);
+    const y = p.y + (npc.dy ?? 0);
+    const depth = (npc.cell.y + 1) * TILE + 1;
+    this.add.container(p.x, y, npc.layers.map((f) => this.add.image(0, -4, TEX.chars, f))).setDepth(depth);
+    if (npc.laptop) {
+      const g = this.add.graphics().setDepth(depth + TILE);
+      g.fillStyle(0x3a3f47).fillRect(p.x - 5, y + 1, 10, 6);
+      g.fillStyle(0x9aa3ad).fillRect(p.x - 4, y + 2, 8, 4);
+    }
   }
 
   private drawRoom() {
@@ -229,9 +291,18 @@ export class RoomScene extends Phaser.Scene {
     g.fillStyle(0x4a3b47);
     g.fillRect(0, 0, TILE, h).fillRect(w - TILE, 0, TILE, h).fillRect(0, h - TILE, w, TILE).fillRect(0, 0, w, 2);
 
-    // Дверні проходи в стінах
-    g.fillStyle(0x8f6f4a);
-    for (const d of doors) g.fillRect(d.cell.x * TILE, d.cell.y * TILE, TILE, TILE);
+    for (const d of doors) {
+      const x = d.cell.x * TILE;
+      if (d.cell.y < WALL_ROWS) {
+        // Двері в задній стіні — видно полотно дверей.
+        g.fillStyle(0x6b4a30).fillRect(x, 8, TILE, wallH - 8);
+        g.fillStyle(0x9a6f47).fillRect(x + 2, 10, TILE - 4, wallH - 10);
+        g.fillStyle(0xf0e0c0).fillRect(x + 11, 21, 2, 2);
+      } else {
+        // Прохід у бічній чи нижній стіні.
+        g.fillStyle(0x8f6f4a).fillRect(x, d.cell.y * TILE, TILE, TILE);
+      }
+    }
   }
 
   private drawWindow(win: { x: number; w: number }) {

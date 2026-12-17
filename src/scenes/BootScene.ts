@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { setQuest } from '../systems/quests';
+import { ROOMS, type RoomId } from '../data/rooms';
+import { QUEST_TEXT, setQuest, type QuestId } from '../systems/quests';
 
 /** Ключі текстур — в одному місці, щоб легко замінити графіку. */
 export const TEX = {
@@ -23,12 +24,15 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     this.makeTextures();
-    setQuest(this, 'goKitchen');
+    // Параметри для розробки: ?scene=cups|faucet|street, ?quest=washUp, ?room=bathroom
+    const params = new URLSearchParams(location.search);
+    const quest = params.get('quest');
+    setQuest(this, quest && quest in QUEST_TEXT ? (quest as QuestId) : 'goKitchen');
 
-    // Для розробки: ?scene=cups відкриває одразу міні-гру.
-    const debugScene = new URLSearchParams(location.search).get('scene');
+    const scene = { cups: 'Cups', faucet: 'Faucet', street: 'Street' }[params.get('scene') ?? ''] ?? 'Room';
+    const room = params.get('room');
     this.scene.launch('UI');
-    this.scene.start(debugScene === 'cups' ? 'Cups' : 'Room');
+    this.scene.start(scene, room && room in ROOMS ? { room, spawn: ROOMS[room as RoomId].debugSpawn } : undefined);
   }
 
   private makeTextures() {

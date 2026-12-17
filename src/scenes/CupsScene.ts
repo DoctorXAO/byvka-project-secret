@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TEXTS } from '../data/texts';
+import { returnToRoom } from '../systems/quests';
 import { TEX } from './BootScene';
 import type { UIScene } from './UIScene';
 
@@ -196,9 +197,7 @@ export class CupsScene extends Phaser.Scene {
   }
 
   private finish() {
-    this.scene.stop();
-    if (this.scene.isSleeping('Room')) this.scene.wake('Room');
-    else this.scene.start('Room');
+    returnToRoom(this, 'makeCoffee');
   }
 
   private closeDoor(cab: Cabinet, onComplete?: () => void) {
