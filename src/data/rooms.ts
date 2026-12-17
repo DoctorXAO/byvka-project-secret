@@ -4,7 +4,7 @@ export const TILE = 16;
 /** Кількість рядів зверху, зайнятих задньою стіною. */
 export const WALL_ROWS = 2;
 
-export type RoomId = 'bedroom' | 'corridor' | 'kitchen' | 'bathroom' | 'parents';
+export type RoomId = 'bedroom' | 'corridor' | 'kitchen' | 'bathroom';
 export type HotspotId = 'cupboard' | 'coffee' | 'sink' | 'mother' | 'stepfather';
 
 /** Кадри спрайтшита indoor.png (Kenney Roguelike Indoor, 26 кадрів у рядку). */
@@ -13,13 +13,13 @@ const F = {
   plantA: 16, plantB: 17,
   chair: 53,
   hangerL: 68, hangerM: 69, hangerR: 70,
-  bedTop: 170, bedTopB: 171, bedBottom: 196, bedBottomB: 197,
+  sofaL: 61, sofaR: 60,
+  bedTop: 170, bedBottom: 196,
   toilet: 209,
   counter: 312, counterAlt: 314, sink: 320,
   stove: 378,
   mirror: 386,
   cabinet: 416,
-  wardrobe: 442,
 };
 
 export interface Prop {
@@ -54,9 +54,8 @@ export interface Npc {
   cell: Cell;
   /** Шари з chars.png: тіло, штани, одяг, волосся. */
   layers: number[];
-  dy?: number;
-  /** Ноутбук на колінах. */
-  laptop?: boolean;
+  /** Лежить на дивані з ноутбуком: спрайт повернутий і займає дві клітинки. */
+  lying?: boolean;
 }
 
 export interface RoomDef {
@@ -75,25 +74,35 @@ export interface RoomDef {
   debugSpawn: Cell;
 }
 
-export const START: { room: RoomId; spawn: Cell } = { room: 'bedroom', spawn: { x: 7, y: 3 } };
+export const START: { room: RoomId; spawn: Cell } = { room: 'bedroom', spawn: { x: 10, y: 3 } };
 
 export const ROOMS: Record<RoomId, RoomDef> = {
   bedroom: {
-    cols: 10,
+    cols: 13,
     rows: 9,
     floor: 'wood',
     debugSpawn: START.spawn,
     window: { x: 2, w: 2 },
-    desk: { x: 5, y: 2 },
+    desk: { x: 7, y: 2 },
+    hotspots: [
+      { id: 'mother', area: { x: 2, y: 2, w: 1, h: 1 }, stand: { x: 2, y: 3 } },
+      { id: 'stepfather', area: { x: 4, y: 2, w: 2, h: 1 }, stand: { x: 5, y: 3 } },
+    ],
+    npcs: [
+      { cell: { x: 2, y: 2 }, layers: [0, 327, 11, 236] },
+      { cell: { x: 4, y: 2 }, layers: [1, 57, 285, 239], lying: true },
+    ],
     props: [
       { frame: F.plantA, x: 2, y: 1, dy: -7 },
       { frame: F.plantB, x: 3, y: 1, dy: -7 },
-      { frame: F.deskL, x: 5, y: 2, solid: true },
-      { frame: F.deskM, x: 6, y: 2, solid: true },
-      { frame: F.deskR, x: 7, y: 2, solid: true },
-      { frame: F.chair, x: 6, y: 3, solid: true },
-      { frame: F.bedTop, x: 8, y: 2, solid: true },
-      { frame: F.bedBottom, x: 8, y: 3, solid: true },
+      { frame: F.sofaL, x: 4, y: 2, solid: true },
+      { frame: F.sofaR, x: 5, y: 2, solid: true },
+      { frame: F.deskL, x: 7, y: 2, solid: true },
+      { frame: F.deskM, x: 8, y: 2, solid: true },
+      { frame: F.deskR, x: 9, y: 2, solid: true },
+      { frame: F.chair, x: 8, y: 3, solid: true },
+      { frame: F.bedTop, x: 11, y: 2, solid: true },
+      { frame: F.bedBottom, x: 11, y: 3, solid: true },
     ],
     doors: [{ cell: { x: 0, y: 5 }, to: 'corridor', spawn: { x: 10, y: 3 } }],
   },
@@ -112,7 +121,6 @@ export const ROOMS: Record<RoomId, RoomDef> = {
       { cell: { x: 11, y: 3 }, to: 'bedroom', spawn: { x: 1, y: 5 } },
       { cell: { x: 0, y: 3 }, to: 'kitchen', spawn: { x: 6, y: 4 } },
       { cell: { x: 2, y: 1 }, to: 'bathroom', spawn: { x: 3, y: 5 } },
-      { cell: { x: 9, y: 1 }, to: 'parents', spawn: { x: 4, y: 6 } },
       { cell: { x: 6, y: 4 }, to: 'outside', spawn: { x: 6, y: 3 } },
     ],
   },
@@ -158,29 +166,6 @@ export const ROOMS: Record<RoomId, RoomDef> = {
     doors: [{ cell: { x: 3, y: 6 }, to: 'corridor', spawn: { x: 2, y: 2 } }],
   },
 
-  parents: {
-    cols: 9,
-    rows: 8,
-    floor: 'wood',
-    debugSpawn: { x: 4, y: 6 },
-    window: { x: 2, w: 2 },
-    hotspots: [
-      { id: 'mother', area: { x: 3, y: 2, w: 1, h: 1 }, stand: { x: 3, y: 3 } },
-      { id: 'stepfather', area: { x: 6, y: 2, w: 2, h: 2 }, stand: { x: 5, y: 3 } },
-    ],
-    npcs: [
-      { cell: { x: 3, y: 2 }, layers: [0, 327, 11, 236] },
-      { cell: { x: 6, y: 2 }, layers: [1, 57, 285, 239], dy: 5, laptop: true },
-    ],
-    props: [
-      { frame: F.wardrobe, x: 1, y: 2, solid: true },
-      { frame: F.bedTop, x: 6, y: 2, solid: true },
-      { frame: F.bedTopB, x: 7, y: 2, solid: true },
-      { frame: F.bedBottom, x: 6, y: 3, solid: true },
-      { frame: F.bedBottomB, x: 7, y: 3, solid: true },
-    ],
-    doors: [{ cell: { x: 4, y: 7 }, to: 'corridor', spawn: { x: 9, y: 2 } }],
-  },
 };
 
 export function buildBlocked(room: RoomDef): boolean[][] {

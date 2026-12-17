@@ -251,14 +251,19 @@ export class RoomScene extends Phaser.Scene {
 
   private addNpc(npc: Npc) {
     const p = center(npc.cell);
-    const y = p.y + (npc.dy ?? 0);
     const depth = (npc.cell.y + 1) * TILE + 1;
-    this.add.container(p.x, y, npc.layers.map((f) => this.add.image(0, -4, TEX.chars, f))).setDepth(depth);
-    if (npc.laptop) {
-      const g = this.add.graphics().setDepth(depth + TILE);
-      g.fillStyle(0x3a3f47).fillRect(p.x - 5, y + 1, 10, 6);
-      g.fillStyle(0x9aa3ad).fillRect(p.x - 4, y + 2, 8, 4);
+    const layers = npc.layers.map((f) => this.add.image(0, -4, TEX.chars, f));
+    if (!npc.lying) {
+      this.add.container(p.x, p.y, layers).setDepth(depth);
+      return;
     }
+    // Лежить головою ліворуч посередині двох клітинок дивана, ноутбук на животі.
+    const x = p.x + TILE / 2;
+    const y = p.y + 2;
+    this.add.container(x - 4, y, layers).setAngle(-90).setDepth(depth);
+    const g = this.add.graphics().setDepth(depth + 1);
+    g.fillStyle(0x3a3f47).fillRect(x - 1, y - 6, 9, 6);
+    g.fillStyle(0x9aa3ad).fillRect(x, y - 5, 7, 4);
   }
 
   private drawRoom() {

@@ -17,8 +17,8 @@ export function nextName(): string {
 }
 
 const she = (text: string): Line => ({ speaker: nextName(), text });
-const mom = (text: string): Line => ({ speaker: 'Мама', text });
-const stepdad = (text: string): Line => ({ speaker: 'Відчим', text });
+const mom = (text: string): Line => ({ speaker: 'Ольга', text });
+const stepdad = (text: string): Line => ({ speaker: 'Сергій', text });
 
 const lastPick = new Map<unknown, number>();
 /** Випадковий варіант, але не той самий двічі поспіль. */
