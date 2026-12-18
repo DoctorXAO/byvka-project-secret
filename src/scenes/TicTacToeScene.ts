@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { TEXTS } from '../data/texts';
 import { sfx, soundscape } from '../systems/audio';
 import { aiMove, emptyBoard, winner, type Board, type Mark } from '../systems/tictactoe';
+import { armSkip, type SkipHandle } from '../systems/skip';
 import { TEX } from './BootScene';
 import type { UIScene } from './UIScene';
 
@@ -27,6 +28,7 @@ export class TicTacToeScene extends Phaser.Scene {
   private turn: Mark = 'X';
   private round = 0;
   private playing = false;
+  private skip?: SkipHandle;
 
   constructor() {
     super('TicTacToe');
@@ -67,7 +69,10 @@ export class TicTacToeScene extends Phaser.Scene {
     }
 
     this.updateScore();
-    this.ui.showDialog(TEXTS.spiritChallenge(), () => this.startRound());
+    this.ui.showDialog(TEXTS.spiritChallenge(), () => {
+      this.skip = armSkip(this, this.ui, () => this.skipToWin());
+      this.startRound();
+    });
   }
 
   private startRound() {
@@ -120,7 +125,18 @@ export class TicTacToeScene extends Phaser.Scene {
     else this.time.delayedCall(1300, () => this.startRound());
   }
 
+  /** Кнопка «Пропустити»: Дух здається одразу. */
+  private skipToWin() {
+    // Скасовує відкладені хід Духа, новий раунд чи оголошення поразки.
+    this.time.removeAllEvents();
+    this.playing = false;
+    this.wins.X = WINS_NEEDED;
+    this.updateScore();
+    this.finish(true);
+  }
+
   private finish(won: boolean) {
+    this.skip?.cancel();
     this.status.setText(won ? TEXTS.tttVictory : TEXTS.tttDefeat).setFontSize(34);
     sfx(this, won ? 'win' : 'fail');
     this.time.delayedCall(1100, () => {

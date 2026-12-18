@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { TEXTS } from '../data/texts';
 import { sfx, soundscape } from '../systems/audio';
 import { HERO_LAYERS, makeCharacter } from '../systems/characters';
+import { armSkip, type SkipHandle } from '../systems/skip';
 import { TEX } from './BootScene';
 import type { UIScene } from './UIScene';
 
@@ -46,6 +47,7 @@ export class ParkScene extends Phaser.Scene {
   private obstacleIn = 0;
   private ballIn = 0;
   private playing = false;
+  private skip?: SkipHandle;
 
   constructor() {
     super('Park');
@@ -88,7 +90,13 @@ export class ParkScene extends Phaser.Scene {
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.steer, this);
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (p: Phaser.Input.Pointer) => p.isDown && this.steer(p));
 
-    this.ui.showDialog(TEXTS.parkIntro(), () => (this.playing = true));
+    this.ui.showDialog(TEXTS.parkIntro(), () => {
+      this.playing = true;
+      this.skip = armSkip(this, this.ui, () => {
+        sfx(this, 'win');
+        this.win();
+      });
+    });
   }
 
   update(time: number, delta: number) {
@@ -176,9 +184,14 @@ export class ParkScene extends Phaser.Scene {
     sfx(this, this.dodged >= NEED ? 'win' : 'dodge');
     this.updateHud();
     this.floatText(TEXTS.parkDodge, '#2e7d32');
-    if (this.dodged < NEED) return;
+    if (this.dodged >= NEED) this.win();
+  }
 
+  private win() {
+    this.skip?.cancel();
     this.playing = false;
+    this.dodged = NEED;
+    this.updateHud();
     this.time.delayedCall(500, () => this.ui.showDialog(TEXTS.parkWin(), () => {
       this.cameras.main
         .once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('PostDoor'))

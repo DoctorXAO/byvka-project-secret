@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { TEXTS } from '../data/texts';
 import { sfx, soundscape } from '../systems/audio';
 import { returnToRoom } from '../systems/quests';
+import { armSkip, type SkipHandle } from '../systems/skip';
 import { TEX } from './BootScene';
 import type { UIScene } from './UIScene';
 
@@ -41,6 +42,7 @@ export class CupsScene extends Phaser.Scene {
   private final = false;
   private closeTimer?: Phaser.Time.TimerEvent;
   private barTween?: Phaser.Tweens.Tween;
+  private skip?: SkipHandle;
 
   constructor() {
     super('Cups');
@@ -63,7 +65,10 @@ export class CupsScene extends Phaser.Scene {
       .text(12, 12, '', { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#4a3b47' });
     this.updateHud();
 
-    this.ui.showDialog(TEXTS.cupsIntro(), () => this.time.delayedCall(500, () => this.openRound()));
+    this.ui.showDialog(TEXTS.cupsIntro(), () => {
+      this.skip = armSkip(this, this.ui, () => this.skipToWin());
+      this.time.delayedCall(500, () => this.openRound());
+    });
   }
 
   private drawKitchen() {
@@ -187,7 +192,22 @@ export class CupsScene extends Phaser.Scene {
     });
   }
 
+  /** Кнопка «Пропустити»: рожева чашка знаходиться одразу. */
+  private skipToWin() {
+    this.time.removeAllEvents();
+    this.barTween?.stop();
+    this.tweens.killTweensOf(this.cabinets.map((c) => c.door));
+    this.active = -1;
+    for (const c of this.cabinets) {
+      c.bar.setVisible(false);
+      c.cup.setVisible(false);
+    }
+    sfx(this, 'win');
+    this.win(this.cabinets[FINAL_CABINET]);
+  }
+
   private win(cab: Cabinet) {
+    this.skip?.cancel();
     this.tweens.killTweensOf(cab.cup);
     const cup = this.add.image(cab.cup.x, cab.cup.y, TEX.cup).setOrigin(0.5, 1).setScale(6).setTint(PINK).setDepth(10);
     this.cameras.main.flash(250, 255, 200, 230);

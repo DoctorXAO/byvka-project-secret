@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { TEXTS } from '../data/texts';
 import { sfx, soundscape } from '../systems/audio';
 import { WORKER_LAYERS, makeCharacter } from '../systems/characters';
+import { armSkip, type SkipHandle } from '../systems/skip';
 import type { UIScene } from './UIScene';
 import { setQuest } from '../systems/quests';
 
@@ -36,6 +37,7 @@ export class ScannerScene extends Phaser.Scene {
   private jumpIn = 0;
   private jumping = false;
   private playing = false;
+  private skip?: SkipHandle;
 
   constructor() {
     super('Scanner');
@@ -84,7 +86,10 @@ export class ScannerScene extends Phaser.Scene {
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.movePhone, this);
     this.input.on(Phaser.Input.Events.POINTER_MOVE, this.movePhone, this);
 
-    this.ui.showDialog(TEXTS.scannerIntro(), () => this.startParcel());
+    this.ui.showDialog(TEXTS.scannerIntro(), () => {
+      this.skip = armSkip(this, this.ui, () => this.skipToWin());
+      this.startParcel();
+    });
   }
 
   update(_time: number, delta: number) {
@@ -165,6 +170,7 @@ export class ScannerScene extends Phaser.Scene {
     }
 
     this.playing = false;
+    if (this.parcel === PARCELS.length - 1) this.skip?.cancel();
     if (this.parcel < PARCELS.length - 1) {
       this.time.delayedCall(600, () => this.ui.showDialog(TEXTS.scannerSecond(), () => {
         this.parcel++;
@@ -173,6 +179,20 @@ export class ScannerScene extends Phaser.Scene {
     } else {
       this.time.delayedCall(600, () => this.ui.showDialog(TEXTS.scannerDone(), () => this.finish()));
     }
+  }
+
+  /** Кнопка «Пропустити»: обидві посилки скануються одразу. */
+  private skipToWin() {
+    this.time.removeAllEvents();
+    this.tweens.killTweensOf(this.scanner);
+    this.playing = false;
+    this.parcel = PARCELS.length - 1;
+    this.scans = PARCELS[this.parcel].scans;
+    this.held = 0;
+    this.holdBar.setScale(0, 1);
+    this.updateHud();
+    sfx(this, 'ok');
+    this.ui.showDialog(TEXTS.scannerDone(), () => this.finish());
   }
 
   private finish() {

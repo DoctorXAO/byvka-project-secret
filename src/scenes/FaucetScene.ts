@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { TEXTS } from '../data/texts';
 import { sfx, soundscape } from '../systems/audio';
 import { returnToRoom } from '../systems/quests';
+import { armSkip, type SkipHandle } from '../systems/skip';
 import type { UIScene } from './UIScene';
 
 const W = 640;
@@ -39,6 +40,7 @@ export class FaucetScene extends Phaser.Scene {
   private held = 0;
   private found = 0;
   private playing = false;
+  private skip?: SkipHandle;
 
   constructor() {
     super('Faucet');
@@ -84,7 +86,13 @@ export class FaucetScene extends Phaser.Scene {
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.turn, this);
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (p: Phaser.Input.Pointer) => p.isDown && this.turn(p));
 
-    this.ui.showDialog(TEXTS.faucetIntro(), () => (this.playing = true));
+    this.ui.showDialog(TEXTS.faucetIntro(), () => {
+      this.playing = true;
+      this.skip = armSkip(this, this.ui, () => {
+        sfx(this, 'win');
+        this.win();
+      });
+    });
   }
 
   update(_time: number, delta: number) {
@@ -120,12 +128,7 @@ export class FaucetScene extends Phaser.Scene {
     sfx(this, this.found >= ROUNDS ? 'win' : 'ok');
 
     if (this.found >= ROUNDS) {
-      this.playing = false;
-      this.status.setText('');
-      // Вода здалася: ідеальна точка тепер там, де вентиль.
-      this.found = 0;
-      this.target = this.angle;
-      this.time.delayedCall(500, () => this.ui.showDialog(TEXTS.faucetWin(), () => returnToRoom(this, 'goOutside')));
+      this.win();
       return;
     }
 
@@ -134,6 +137,20 @@ export class FaucetScene extends Phaser.Scene {
       .text(W / 2, 150, TEXTS.faucetAgain, { fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color: '#ffffff', stroke: '#b3261e', strokeThickness: 5 })
       .setOrigin(0.5);
     this.tweens.add({ targets: msg, y: msg.y - 30, alpha: 0, duration: 1400, onComplete: () => msg.destroy() });
+  }
+
+  private win() {
+    this.skip?.cancel();
+    this.playing = false;
+    this.status.setText('');
+    this.held = 0;
+    this.holdBar.setScale(0, 1);
+    this.found = ROUNDS;
+    this.updateHud();
+    // Вода здалася: ідеальна точка тепер там, де вентиль.
+    this.found = 0;
+    this.target = this.angle;
+    this.time.delayedCall(500, () => this.ui.showDialog(TEXTS.faucetWin(), () => returnToRoom(this, 'goOutside')));
   }
 
   /** Нова ідеальна точка — помітно далі від поточного положення вентиля. */
