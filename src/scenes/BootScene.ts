@@ -17,7 +17,9 @@ export const TEX = {
   spirit: 'spirit',
   parcel: 'parcel',
   parcelOpen: 'parcelOpen',
-  candy: 'candy',
+  toblerone: 'toblerone',
+  ferrero: 'ferrero',
+  merci: 'merci',
   flowers: 'flowers',
 } as const;
 
@@ -132,12 +134,43 @@ export class BootScene extends Phaser.Scene {
     g.fillStyle(0x8a5f3c).fillRect(1, 14, 14, 1);
     g.generateTexture(TEX.parcelOpen, 16, 16);
 
-    // Пакет цукерок
+    // Відерце маленьких Toblerone
     g.clear();
-    g.fillStyle(0xff6fb5).fillRect(1, 3, 8, 9);
-    g.fillStyle(0xffffff).fillRect(3, 0, 4, 3).fillRect(2, 6, 2, 2).fillRect(6, 8, 2, 2);
-    g.fillStyle(0xd9488f).fillRect(3, 2, 4, 1);
-    g.generateTexture(TEX.candy, 10, 12);
+    g.fillStyle(0x9a9a9a).fillRect(3, 1, 10, 1).fillRect(2, 2, 1, 4).fillRect(13, 2, 1, 4);
+    g.fillStyle(0x6b3f1d).fillRect(4, 4, 3, 2).fillRect(9, 4, 3, 2).fillRect(5, 3, 1, 1).fillRect(10, 3, 1, 1);
+    g.fillStyle(0xf2d7a0).fillRect(7, 3, 2, 3).fillRect(6, 5, 4, 1);
+    g.fillStyle(0xe0a800).fillRect(1, 6, 14, 2);
+    g.fillStyle(0xffd23f).fillRect(2, 8, 12, 7).fillRect(3, 15, 10, 1);
+    g.fillStyle(0xd62828).fillRect(2, 10, 12, 3);
+    g.fillStyle(0xffffff).fillRect(4, 11, 8, 1);
+    g.fillStyle(0xe0a800).fillRect(13, 8, 1, 7);
+    g.generateTexture(TEX.toblerone, 16, 16);
+
+    // Коробка Ferrero Rocher
+    g.clear();
+    g.fillStyle(0xb8860b).fillRect(0, 2, 16, 13);
+    g.fillStyle(0xfff3c4).fillRect(1, 3, 14, 11);
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 4; col++) {
+        const x = 3 + col * 3;
+        const y = 4 + row * 3;
+        g.fillStyle(0x6b3f1d).fillRect(x, y + 2, 2, 1);
+        g.fillStyle(0xe0a800).fillRect(x, y, 2, 2);
+        g.fillStyle(0xfff0a0).fillRect(x, y, 1, 1);
+      }
+    }
+    g.generateTexture(TEX.ferrero, 16, 16);
+
+    // Коробка merci
+    g.clear();
+    g.fillStyle(0x9c1414).fillRect(0, 3, 16, 12);
+    g.fillStyle(0xd62828).fillRect(0, 3, 16, 5);
+    g.fillStyle(0xffd23f).fillRect(0, 8, 16, 1);
+    g.fillStyle(0xffffff).fillRect(3, 5, 1, 2).fillRect(4, 5, 1, 1).fillRect(5, 5, 1, 2).fillRect(7, 5, 2, 2).fillRect(10, 5, 1, 2).fillRect(11, 5, 1, 1).fillRect(13, 4, 1, 3);
+    [0x6b3f1d, 0xffd23f, 0x4aa3ff, 0xf2d7a0, 0x5fd06a, 0xff6fb5, 0x6b3f1d].forEach((color, i) => {
+      g.fillStyle(color).fillRect(1 + i * 2, 10, 1, 4);
+    });
+    g.generateTexture(TEX.merci, 16, 16);
 
     // Пурпурні в'язані квіти у вазі
     g.clear();

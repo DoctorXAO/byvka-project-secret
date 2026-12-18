@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { TEXTS } from '../data/texts';
+import { TEXTS, type Line } from '../data/texts';
 import { sfx, soundscape } from '../systems/audio';
 import {
   HERO_LAYERS, OLHA_LAYERS, POTUZHNICH_LAYERS, SERHII_LAYERS, makeCharacter,
@@ -14,6 +14,16 @@ const H = 480;
 const CONFETTI = [0xff6fb5, 0xffd23f, 0x4aa3ff, 0x5fd06a, 0xa64ac9];
 /** Швидкість прокручування титрів, пікселів за секунду. */
 const CREDITS_SPEED = 38;
+
+/** Відкриті посилки в кутку вечірньої сцени. */
+const PARCELS: [number, number][] = [[36, 288], [84, 298]];
+/** Подарунки в порядку показу: з якої посилки дістається і де лишається. */
+const GIFTS: { tex: string; parcel: 0 | 1; rest: [number, number]; scale: number; bounce?: boolean }[] = [
+  { tex: TEX.toblerone, parcel: 0, rest: [130, 306], scale: 3 },
+  { tex: TEX.ferrero, parcel: 0, rest: [182, 312], scale: 3 },
+  { tex: TEX.merci, parcel: 1, rest: [234, 308], scale: 3 },
+  { tex: TEX.flowers, parcel: 1, rest: [528, 152], scale: 4, bounce: true },
+];
 
 /** Фінальна кат-сцена: третя посилка, вечір на дивані, титри. Керування — лише тап «далі». */
 export class FinaleScene extends Phaser.Scene {
@@ -157,17 +167,51 @@ export class FinaleScene extends Phaser.Scene {
     const tv = this.add.rectangle(100, 150, 340, 140, 0x9fc4ff, 0.12).setOrigin(0);
     this.tweens.add({ targets: tv, alpha: 0.03, duration: 260, yoyo: true, repeat: -1, ease: 'Stepped' });
 
-    // Куток: дві відкриті посилки й три пакети цукерок
-    this.add.image(36, 288, TEX.parcelOpen).setScale(3);
-    this.add.image(84, 298, TEX.parcelOpen).setScale(3);
-    [[128, 312], [156, 306], [184, 314]].forEach(([x, y]) => this.add.image(x, y, TEX.candy).setScale(3));
+    // Куток: дві відкриті посилки; подарунки з них дістаються по черзі
+    this.add.image(PARCELS[0][0], PARCELS[0][1], TEX.parcelOpen).setScale(3);
+    this.add.image(PARCELS[1][0], PARCELS[1][1], TEX.parcelOpen).setScale(3);
 
-    const flowers = this.add.image(528, 152, TEX.flowers).setScale(4).setAlpha(0);
+    this.time.delayedCall(1200, () => this.ui.showDialog(TEXTS.finaleEvening(), () => this.showGift(TEXTS.finaleGifts(), 0)));
+  }
 
-    this.time.delayedCall(1200, () => this.ui.showDialog(TEXTS.finaleEvening(), () => {
-      this.tweens.add({ targets: flowers, alpha: 1, y: { from: 132, to: 152 }, duration: 900, ease: 'Bounce.easeOut' });
-      this.time.delayedCall(1100, () => this.ui.showDialog(TEXTS.finaleFlowers(), () => this.credits()));
-    }));
+  /** Подарунок вистрибує з посилки, зависає великим планом на час опису й летить на своє місце. */
+  private showGift(texts: Line[][], index: number) {
+    const gift = GIFTS[index];
+    if (!gift) {
+      this.credits();
+      return;
+    }
+    const [fromX, fromY] = PARCELS[gift.parcel];
+    const img = this.add.image(fromX, fromY - 10, gift.tex).setScale(1).setAlpha(0).setDepth(10);
+    sfx(this, 'ok');
+    this.tweens.add({
+      targets: img,
+      x: W / 2,
+      y: 170,
+      scale: 10,
+      alpha: 1,
+      duration: 650,
+      ease: 'Back.easeOut',
+      onComplete: () => {
+        // Без повороту: він рве піксельний спрайт на смуги
+        const sway = this.tweens.add({ targets: img, y: img.y - 10, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.ui.showDialog(texts[index], () => {
+          sway.stop();
+          this.tweens.add({
+            targets: img,
+            x: gift.rest[0],
+            y: gift.rest[1],
+            scale: gift.scale,
+            duration: 600,
+            ease: gift.bounce ? 'Bounce.easeOut' : 'Quad.easeInOut',
+            onComplete: () => {
+              img.setDepth(0);
+              this.time.delayedCall(250, () => this.showGift(texts, index + 1));
+            },
+          });
+        });
+      },
+    });
   }
 
   /** Дія 3: титри поверх затемненої сцени. */
