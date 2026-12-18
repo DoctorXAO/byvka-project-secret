@@ -54,7 +54,7 @@ export class ParkScene extends Phaser.Scene {
   create() {
     this.ui = this.scene.get('UI') as UIScene;
     this.scene.bringToTop('UI');
-    soundscape(this, 'tense', 'blizzard');
+    soundscape(this, null, 'blizzard');
     this.things = [];
     this.targetX = W / 2;
     this.dodged = 0;
