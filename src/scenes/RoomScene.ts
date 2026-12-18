@@ -113,7 +113,7 @@ export class RoomScene extends Phaser.Scene {
     const dx = target.x - this.hero.x;
     const dy = target.y - this.hero.y;
     const dist = Math.hypot(dx, dy);
-    if (dx !== 0) this.hero.setScale(dx < 0 ? -1 : 1, 1);
+    if (dx !== 0) this.hero.setScale(dx < 0 ? 1 : -1, 1);
 
     if (dist <= step) {
       this.hero.setPosition(target.x, target.y);
