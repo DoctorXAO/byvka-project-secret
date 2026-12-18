@@ -15,7 +15,7 @@ const F = {
   chair: 53,
   hangerL: 68, hangerM: 69, hangerR: 70,
   sofaL: 61, sofaR: 60,
-  bedL: 170, bedR: 171,
+  bedL: 170, bedR: 171, bedFootL: 196, bedFootR: 197,
   toilet: 209,
   counter: 312, counterAlt: 314, sink: 320,
   stove: 378,
@@ -31,6 +31,8 @@ export interface Prop {
   y: number;
   /** Зсув по вертикалі в пікселях (наприклад, щоб поставити квітку на підвіконня). */
   dy?: number;
+  /** Скільки пікселів зрізати згори кадру (наприклад, узголів'я, щоб лишилася тільки нижня частина ліжка). */
+  cropTop?: number;
   /** Чи блокує клітинку. Об'єкти на стіні вже стоять на непрохідних клітинках. */
   solid?: boolean;
 }
@@ -75,7 +77,7 @@ export interface RoomDef {
   debugSpawn: Cell;
 }
 
-export const START: { room: RoomId; spawn: Cell } = { room: 'bedroom', spawn: { x: 10, y: 3 } };
+export const START: { room: RoomId; spawn: Cell } = { room: 'bedroom', spawn: { x: 9, y: 3 } };
 
 export const ROOMS: Record<RoomId, RoomDef> = {
   bedroom: {
@@ -104,6 +106,9 @@ export const ROOMS: Record<RoomId, RoomDef> = {
       { frame: F.chair, x: 8, y: 3, solid: true },
       { frame: F.bedL, x: 10, y: 2, solid: true },
       { frame: F.bedR, x: 11, y: 2, solid: true },
+      // Низ ліжка — застелене ліжко без узголів'я, підтягнуте впритул до верхньої половини.
+      { frame: F.bedFootL, x: 10, y: 3, dy: -6, cropTop: 6, solid: true },
+      { frame: F.bedFootR, x: 11, y: 3, dy: -6, cropTop: 6, solid: true },
     ],
     doors: [{ cell: { x: 0, y: 5 }, to: 'corridor', spawn: { x: 10, y: 3 } }],
   },

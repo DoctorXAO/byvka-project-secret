@@ -76,9 +76,10 @@ export class RoomScene extends Phaser.Scene {
     if (this.room.window) this.drawWindow(this.room.window);
     for (const p of this.room.props) {
       const onWall = p.y < WALL_ROWS;
-      this.add.image(p.x * TILE, p.y * TILE + (p.dy ?? 0), p.texture ?? TEX.indoor, p.frame)
+      const image = this.add.image(p.x * TILE, p.y * TILE + (p.dy ?? 0), p.texture ?? TEX.indoor, p.frame)
         .setOrigin(0)
         .setDepth(onWall ? 2 : (p.y + 1) * TILE);
+      if (p.cropTop) image.setCrop(0, p.cropTop, TILE, TILE - p.cropTop);
     }
     if (this.room.desk) this.drawDeskItems(this.room.desk);
     for (const n of this.room.npcs ?? []) this.addNpc(n);
